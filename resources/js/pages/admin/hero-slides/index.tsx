@@ -6,18 +6,27 @@ type Props = {
     slides: HeroSlide[];
 };
 
+const imageField: CrudField = {
+    name: 'image',
+    label: 'Gambar Slide',
+    type: 'file',
+    help: 'Kosongkan jika tidak ingin mengubah gambar.',
+};
+
+const createImageField: CrudField = {
+    ...imageField,
+    required: true,
+    help: 'Wajib diisi saat menambah slide baru.',
+};
+
 const fields: CrudField[] = [
-    {
-        name: 'image',
-        label: 'Gambar Slide',
-        type: 'file',
-        help: 'Wajib diisi saat menambah slide baru. Format JPG, PNG, WEBP maks. 4 MB.',
-    },
+    imageField,
     { name: 'title', label: 'Judul', placeholder: 'Judul slide' },
     { name: 'subtitle', label: 'Subjudul', placeholder: 'Deskripsi singkat' },
-    { name: 'sort_order', label: 'Urutan', type: 'number' },
     { name: 'is_active', label: 'Tampilkan di landing page', type: 'checkbox' },
 ];
+
+const createFields: CrudField[] = [createImageField, ...fields.slice(1)];
 
 export default function AdminHeroSlides({ slides }: Props) {
     return (
@@ -32,6 +41,7 @@ export default function AdminHeroSlides({ slides }: Props) {
                         storeUrl="/admin/hero-slides"
                         items={slides}
                         fields={fields}
+                        createFields={createFields}
                         updateUrl={(slide) => `/admin/hero-slides/${slide.id}`}
                         deleteUrl={(slide) => `/admin/hero-slides/${slide.id}`}
                         itemTitle={(slide) => slide.title || 'Slide'}
@@ -54,7 +64,6 @@ export default function AdminHeroSlides({ slides }: Props) {
                                         {slide.subtitle || 'Tanpa subjudul'}
                                     </p>
                                     <p className="mt-1 text-xs text-gray-400">
-                                        Urutan {slide.sort_order} ·{' '}
                                         {slide.is_active ? (
                                             <span className="font-medium text-green-600">
                                                 Aktif

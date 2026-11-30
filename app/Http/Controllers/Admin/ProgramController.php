@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Program;
 use App\Models\SiteSetting;
 use App\Support\ImageUploader;
+use App\Support\ProgramStats;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,9 +19,14 @@ class ProgramController extends Controller
     {
         return Inertia::render('admin/programs/index', [
             'programs' => Program::query()
-                ->withCount(['stats', 'activities'])
+                ->with(['activities'])
+                ->withCount('activities')
                 ->orderBy('sort_order')
-                ->get(),
+                ->get()
+                ->map(fn (Program $program): Program => $program->setAttribute(
+                    'stats_count',
+                    count(ProgramStats::for($program)),
+                )),
         ]);
     }
 
@@ -29,7 +35,7 @@ class ProgramController extends Controller
         $settings = SiteSetting::allValues();
 
         return Inertia::render('admin/programs/edit', [
-            'program' => $program->load(['stats', 'activities']),
+            'program' => $program,
             'peternakanSettings' => $program->slug === 'peternakan' ? [
                 'peternakan_fattening_description' => $settings['peternakan_fattening_description'] ?? '',
                 'peternakan_breeding_description' => $settings['peternakan_breeding_description'] ?? '',
@@ -46,13 +52,7 @@ class ProgramController extends Controller
             'short_description' => ['nullable', 'string'],
             'hero_description' => ['nullable', 'string'],
             'hero_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
-            'stats' => ['nullable', 'array'],
-            'stats.*.label' => ['nullable', 'string', 'max:255'],
-            'stats.*.value' => ['nullable', 'string', 'max:255'],
-            'stats.*.icon' => ['nullable', 'string', 'max:255'],
-            'stats.*.sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $peternakanSettings = null;
@@ -70,7 +70,6 @@ class ProgramController extends Controller
             'page_title' => $validated['page_title'] ?? null,
             'short_description' => $validated['short_description'] ?? null,
             'hero_description' => $validated['hero_description'] ?? null,
-            'sort_order' => $validated['sort_order'] ?? 0,
             'is_active' => $request->boolean('is_active'),
         ];
 
@@ -80,24 +79,6 @@ class ProgramController extends Controller
         }
 
         $program->update($data);
-
-        $program->stats()->delete();
-
-        foreach ($request->input('stats', []) as $stat) {
-            $label = trim((string) ($stat['label'] ?? ''));
-            $value = trim((string) ($stat['value'] ?? ''));
-
-            if ($label === '' || $value === '') {
-                continue;
-            }
-
-            $program->stats()->create([
-                'label' => $label,
-                'value' => $value,
-                'icon' => $stat['icon'] ?? null,
-                'sort_order' => (int) ($stat['sort_order'] ?? 0),
-            ]);
-        }
 
         if ($peternakanSettings !== null) {
             SiteSetting::setMany([

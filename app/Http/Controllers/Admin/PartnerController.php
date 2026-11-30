@@ -25,7 +25,6 @@ class PartnerController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'url' => ['nullable', 'url', 'max:255'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -33,7 +32,7 @@ class PartnerController extends Controller
             'name' => $validated['name'],
             'url' => $validated['url'] ?? null,
             'logo_path' => ImageUploader::store($request->file('logo'), 'partners'),
-            'sort_order' => $validated['sort_order'] ?? 0,
+            'sort_order' => $this->nextSortOrder(Partner::class),
             'is_active' => $request->boolean('is_active', true),
         ]);
 
@@ -48,14 +47,12 @@ class PartnerController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'url' => ['nullable', 'url', 'max:255'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
         $data = [
             'name' => $validated['name'],
             'url' => $validated['url'] ?? null,
-            'sort_order' => $validated['sort_order'] ?? 0,
             'is_active' => $request->boolean('is_active'),
         ];
 

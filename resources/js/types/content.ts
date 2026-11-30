@@ -63,11 +63,28 @@ export type UmkmRegionImage = {
     sort_order: number;
 };
 
+export type EconomicStatus = 'rendah' | 'menengah' | 'tinggi';
+
+export type Gender = 'laki-laki' | 'perempuan';
+
 export type UmkmBeneficiary = {
     id: number;
     umkm_region_id: number;
     name: string;
     business: string;
+    nik: string | null;
+    birth_place: string | null;
+    birth_date: string | null;
+    gender: Gender | null;
+    address: string | null;
+    rt: string | null;
+    rw: string | null;
+    village: string | null;
+    district: string | null;
+    regency: string | null;
+    province: string | null;
+    postal_code: string | null;
+    economic_status: EconomicStatus | null;
     sort_order: number;
 };
 

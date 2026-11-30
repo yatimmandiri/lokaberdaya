@@ -3,9 +3,15 @@ import { router, useForm } from '@inertiajs/react';
 import { type ColumnDef, type Row } from '@tanstack/react-table';
 import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { DataTable } from '@/components/admin/data-table';
+import { ImageUploadField } from '@/components/admin/image-upload-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    alertValidationErrors,
+    confirmDelete,
+    confirmSave,
+} from '@/lib/sweet-alert';
 
 export type CrudField = {
     name: string;
@@ -80,11 +86,13 @@ function FieldInput({
     field,
     value,
     error,
+    currentUrl,
     onChange,
 }: {
     field: CrudField;
     value: any;
     error?: string;
+    currentUrl?: string | null;
     onChange: (value: any) => void;
 }) {
     if (field.type === 'checkbox') {
@@ -100,6 +108,23 @@ function FieldInput({
                 <Label htmlFor={field.name} className="cursor-pointer">
                     {field.label}
                 </Label>
+            </div>
+        );
+    }
+
+    if (field.type === 'file') {
+        return (
+            <div className="md:col-span-2">
+                <ImageUploadField
+                    id={field.name}
+                    label={field.label}
+                    value={value ?? null}
+                    onChange={onChange}
+                    currentUrl={currentUrl}
+                    error={error}
+                    help={field.help}
+                    required={field.required}
+                />
             </div>
         );
     }
@@ -134,16 +159,6 @@ function FieldInput({
                         </option>
                     ))}
                 </select>
-            ) : field.type === 'file' ? (
-                <Input
-                    id={field.name}
-                    type="file"
-                    accept="image/*"
-                    onChange={(event) =>
-                        onChange(event.target.files?.[0] ?? null)
-                    }
-                    className="bg-white"
-                />
             ) : (
                 <Input
                     id={field.name}
@@ -173,6 +188,7 @@ function EditForm({
     setData,
     onSubmit,
     onCancel,
+    item,
     submitLabel = 'Simpan Perubahan',
 }: {
     fields: CrudField[];
@@ -181,6 +197,7 @@ function EditForm({
     setData: (key: string, value: any) => void;
     onSubmit: (event: FormEvent) => void;
     onCancel?: () => void;
+    item?: Item;
     submitLabel?: string;
 }) {
     return (
@@ -192,6 +209,7 @@ function EditForm({
                         field={field}
                         value={data[field.name]}
                         error={errors[field.name] as string | undefined}
+                        currentUrl={item?.[`${field.name}_url`] ?? null}
                         onChange={(value) => setData(field.name, value)}
                     />
                 ))}
@@ -262,26 +280,33 @@ function CrudListRow<T extends Item>({
     const [editing, setEditing] = useState(false);
     const form = useForm<Item>(initialData(fields, item));
 
-    const submit = (event: FormEvent) => {
+    const submit = async (event: FormEvent) => {
         event.preventDefault();
+
+        if (!(await confirmSave())) {
+            return;
+        }
 
         form.put(updateUrl, {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => setEditing(false),
+            onSuccess: () => {
+                form.reset();
+                setEditing(false);
+            },
+            onError: alertValidationErrors,
         });
     };
 
-    const remove = () => {
-        if (
-            !window.confirm(
-                `Hapus "${itemTitle}"? Tindakan ini tidak dapat dibatalkan.`,
-            )
-        ) {
+    const remove = async () => {
+        if (!(await confirmDelete(itemTitle))) {
             return;
         }
 
-        router.delete(deleteUrl, { preserveScroll: true });
+        router.delete(deleteUrl, {
+            preserveScroll: true,
+            onError: alertValidationErrors,
+        });
     };
 
     return (
@@ -322,6 +347,8 @@ function CrudListRow<T extends Item>({
                         variant="destructive"
                         size="sm"
                         onClick={remove}
+                        aria-label={`Hapus ${itemTitle}`}
+                        title={`Hapus ${itemTitle}`}
                     >
                         <Trash2 className="h-4 w-4" />
                     </Button>
@@ -336,6 +363,7 @@ function CrudListRow<T extends Item>({
                         errors={form.errors}
                         setData={form.setData}
                         onSubmit={submit}
+                        item={item}
                     />
                 </div>
             )}
@@ -358,13 +386,21 @@ function CrudEditPanel<T extends Item>({
 }) {
     const form = useForm<Item>(initialData(fields, item));
 
-    const submit = (event: FormEvent) => {
+    const submit = async (event: FormEvent) => {
         event.preventDefault();
+
+        if (!(await confirmSave())) {
+            return;
+        }
 
         form.put(updateUrl, {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: onDone,
+            onSuccess: () => {
+                form.reset();
+                onDone();
+            },
+            onError: alertValidationErrors,
         });
     };
 
@@ -380,6 +416,7 @@ function CrudEditPanel<T extends Item>({
                 setData={form.setData}
                 onSubmit={submit}
                 onCancel={onDone}
+                item={item}
             />
         </div>
     );
@@ -430,16 +467,15 @@ export function CrudManager<T extends Item>({
                 label: field.label,
             }));
 
-    const remove = (item: T) => {
-        if (
-            !window.confirm(
-                `Hapus "${itemTitle(item)}"? Tindakan ini tidak dapat dibatalkan.`,
-            )
-        ) {
+    const remove = async (item: T) => {
+        if (!(await confirmDelete(itemTitle(item)))) {
             return;
         }
 
-        router.delete(deleteUrl(item), { preserveScroll: true });
+        router.delete(deleteUrl(item), {
+            preserveScroll: true,
+            onError: alertValidationErrors,
+        });
     };
 
     const tableColumnsDefs: ColumnDef<T>[] = [
@@ -478,6 +514,8 @@ export function CrudManager<T extends Item>({
                         variant="destructive"
                         size="sm"
                         onClick={() => remove(row.original)}
+                        aria-label={`Hapus ${itemTitle(row.original)}`}
+                        title={`Hapus ${itemTitle(row.original)}`}
                     >
                         <Trash2 className="h-4 w-4" />
                     </Button>
@@ -486,8 +524,12 @@ export function CrudManager<T extends Item>({
         },
     ];
 
-    const submitCreate = (event: FormEvent) => {
+    const submitCreate = async (event: FormEvent) => {
         event.preventDefault();
+
+        if (!(await confirmSave('Data baru akan disimpan.'))) {
+            return;
+        }
 
         createForm.post(storeUrl, {
             forceFormData: true,
@@ -496,6 +538,7 @@ export function CrudManager<T extends Item>({
                 createForm.reset();
                 setShowCreate(false);
             },
+            onError: alertValidationErrors,
         });
     };
 

@@ -2,13 +2,20 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\UmkmBeneficiaryTemplateExport;
 use App\Http\Controllers\Controller;
+use App\Imports\UmkmBeneficiariesImport;
+use App\Models\UmkmBeneficiary;
 use App\Models\UmkmRegion;
 use App\Support\ImageUploader;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class UmkmRegionController extends Controller
 {
@@ -36,7 +43,7 @@ class UmkmRegionController extends Controller
         $region = UmkmRegion::query()->create([
             'city' => $validated['city'],
             'description' => $validated['description'] ?? null,
-            'sort_order' => $validated['sort_order'] ?? 0,
+            'sort_order' => $this->nextSortOrder(UmkmRegion::class),
         ]);
 
         $this->storeImages($request, $region);
@@ -44,13 +51,24 @@ class UmkmRegionController extends Controller
 
         $this->flashSuccess('Wilayah UMKM berhasil ditambahkan.');
 
-        return to_route('admin.umkm.index');
+        return to_route('admin.umkm.beneficiaries.index', $region);
     }
 
     public function edit(UmkmRegion $region): Response
     {
         return Inertia::render('admin/umkm/edit', [
             'region' => $region->load(['images', 'beneficiaries']),
+        ]);
+    }
+
+    public function beneficiaries(UmkmRegion $region): Response
+    {
+        return Inertia::render('admin/umkm/beneficiaries', [
+            'region' => $region,
+            'beneficiaries' => $region->beneficiaries()
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get(),
         ]);
     }
 
@@ -61,7 +79,6 @@ class UmkmRegionController extends Controller
         $region->update([
             'city' => $validated['city'],
             'description' => $validated['description'] ?? null,
-            'sort_order' => $validated['sort_order'] ?? 0,
         ]);
 
         $removeIds = collect($request->input('remove_images', []))->map(fn ($id): int => (int) $id);
@@ -80,7 +97,7 @@ class UmkmRegionController extends Controller
 
         $this->flashSuccess('Wilayah UMKM berhasil diperbarui.');
 
-        return to_route('admin.umkm.index');
+        return to_route('admin.umkm.beneficiaries.index', $region);
     }
 
     public function destroy(UmkmRegion $region): RedirectResponse
@@ -96,6 +113,39 @@ class UmkmRegionController extends Controller
         return back();
     }
 
+    public function importBeneficiaries(Request $request, UmkmRegion $region): JsonResponse
+    {
+        $validated = $request->validate([
+            'beneficiaries_file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:4096'],
+        ]);
+
+        $import = new UmkmBeneficiariesImport;
+
+        Excel::import($import, $validated['beneficiaries_file']);
+
+        if ($import->beneficiaries->isEmpty() && $import->errors->isEmpty()) {
+            return response()->json([
+                'message' => 'File tidak berisi data penerima manfaat. Pastikan baris pertama adalah header kolom.',
+                'beneficiaries' => [],
+                'errors' => [],
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => $import->beneficiaries->count().' baris berhasil dibaca dari '.$region->city.'.',
+            'beneficiaries' => $import->beneficiaries->values(),
+            'errors' => $import->errors->values(),
+        ]);
+    }
+
+    public function downloadTemplate(): BinaryFileResponse
+    {
+        return Excel::download(
+            new UmkmBeneficiaryTemplateExport,
+            'template-penerima-manfaat-umkm.xlsx',
+        );
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -104,7 +154,6 @@ class UmkmRegionController extends Controller
         return $request->validate([
             'city' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'images' => ['nullable', 'array'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
             'remove_images' => ['nullable', 'array'],
@@ -112,6 +161,19 @@ class UmkmRegionController extends Controller
             'beneficiaries' => ['nullable', 'array'],
             'beneficiaries.*.name' => ['nullable', 'string', 'max:255'],
             'beneficiaries.*.business' => ['nullable', 'string', 'max:255'],
+            'beneficiaries.*.nik' => ['nullable', 'string', 'max:16', 'regex:/^\d{16}$/'],
+            'beneficiaries.*.birth_place' => ['nullable', 'string', 'max:255'],
+            'beneficiaries.*.birth_date' => ['nullable', 'date'],
+            'beneficiaries.*.gender' => ['nullable', Rule::in(UmkmBeneficiary::GENDERS)],
+            'beneficiaries.*.address' => ['nullable', 'string', 'max:1000'],
+            'beneficiaries.*.rt' => ['nullable', 'string', 'max:10'],
+            'beneficiaries.*.rw' => ['nullable', 'string', 'max:10'],
+            'beneficiaries.*.village' => ['nullable', 'string', 'max:255'],
+            'beneficiaries.*.district' => ['nullable', 'string', 'max:255'],
+            'beneficiaries.*.regency' => ['nullable', 'string', 'max:255'],
+            'beneficiaries.*.province' => ['nullable', 'string', 'max:255'],
+            'beneficiaries.*.postal_code' => ['nullable', 'string', 'max:10'],
+            'beneficiaries.*.economic_status' => ['nullable', Rule::in(UmkmBeneficiary::ECONOMIC_STATUSES)],
         ]);
     }
 
@@ -128,18 +190,54 @@ class UmkmRegionController extends Controller
     private function storeBeneficiaries(Request $request, UmkmRegion $region): void
     {
         foreach ($request->input('beneficiaries', []) as $index => $beneficiary) {
-            $name = trim((string) ($beneficiary['name'] ?? ''));
-            $business = trim((string) ($beneficiary['business'] ?? ''));
+            $data = $this->normalizeBeneficiary($beneficiary);
 
-            if ($name === '' || $business === '') {
+            if ($data === null) {
                 continue;
             }
 
-            $region->beneficiaries()->create([
-                'name' => $name,
-                'business' => $business,
-                'sort_order' => $index,
-            ]);
+            $region->beneficiaries()->create($data + ['sort_order' => $index]);
         }
+    }
+
+    /**
+     * @return array<string, string|null>|null
+     */
+    private function normalizeBeneficiary(mixed $beneficiary): ?array
+    {
+        if (! is_array($beneficiary)) {
+            return null;
+        }
+
+        $value = static function (string $key) use ($beneficiary): ?string {
+            $text = trim((string) ($beneficiary[$key] ?? ''));
+
+            return $text === '' ? null : $text;
+        };
+
+        $name = $value('name');
+        $business = $value('business');
+
+        if ($name === null || $business === null) {
+            return null;
+        }
+
+        return [
+            'name' => $name,
+            'business' => $business,
+            'nik' => $value('nik'),
+            'birth_place' => $value('birth_place'),
+            'birth_date' => $value('birth_date'),
+            'gender' => $value('gender'),
+            'address' => $value('address'),
+            'rt' => $value('rt'),
+            'rw' => $value('rw'),
+            'village' => $value('village'),
+            'district' => $value('district'),
+            'regency' => $value('regency'),
+            'province' => $value('province'),
+            'postal_code' => $value('postal_code'),
+            'economic_status' => $value('economic_status'),
+        ];
     }
 }

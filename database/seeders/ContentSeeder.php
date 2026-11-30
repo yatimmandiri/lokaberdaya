@@ -100,12 +100,6 @@ class ContentSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        $this->seedStats($agriculture, [
-            ['value' => '100+', 'label' => 'Penerima Manfaat', 'icon' => 'users'],
-            ['value' => '9 Kota', 'label' => 'Titik Pemberdayaan', 'icon' => 'building'],
-            ['value' => '150 Ton', 'label' => 'Hasil Pertanian', 'icon' => 'wheat'],
-        ]);
-
         $agricultureActivities = [
             [
                 'city' => 'Kediri',
@@ -237,12 +231,6 @@ TEXT,
             'is_active' => true,
         ]);
 
-        $this->seedStats($agroforestry, [
-            ['value' => '100+', 'label' => 'Penerima Manfaat', 'icon' => 'users'],
-            ['value' => '2 Kota', 'label' => 'Titik Pemberdayaan', 'icon' => 'building'],
-            ['value' => '150 Ton', 'label' => 'Hasil Pertanian', 'icon' => 'tree-pine'],
-        ]);
-
         $this->seedActivities($agroforestry, [
             [
                 'city' => 'Mojokerto',
@@ -286,12 +274,6 @@ TEXT,
             'is_active' => true,
         ]);
 
-        $this->seedStats($peternakan, [
-            ['value' => '100+', 'label' => 'Penerima Manfaat', 'icon' => 'users'],
-            ['value' => '4 Kota', 'label' => 'Titik Pemberdayaan', 'icon' => 'building'],
-            ['value' => '150 Ton', 'label' => 'Hasil Peternakan', 'icon' => 'milk'],
-        ]);
-
         $this->seedActivities($peternakan, [
             [
                 'city' => 'Kediri',
@@ -323,7 +305,7 @@ TEXT,
             ],
         ]);
 
-        $umkm = Program::query()->updateOrCreate(['slug' => 'umkm'], [
+        Program::query()->updateOrCreate(['slug' => 'umkm'], [
             'title' => 'UMKM Bangkit',
             'page_title' => 'UMKM Bangkit',
             'short_description' => 'Hadirkan akses pembiayaan tanpa riba untuk mendorong pertumbuhan usaha kecil yang berdaya.',
@@ -333,27 +315,6 @@ TEXT,
             'is_active' => true,
         ]);
 
-        $this->seedStats($umkm, [
-            ['value' => '37 PM', 'label' => 'Penerima Manfaat', 'icon' => 'users'],
-            ['value' => 'Rp 74 Jt', 'label' => 'Modal Tersalurkan', 'icon' => 'wallet'],
-            ['value' => '13 Wilayah', 'label' => 'Titik Pemberdayaan', 'icon' => 'map-pin'],
-            ['value' => '71,65%', 'label' => 'Kenaikan Pendapatan', 'icon' => 'trending-up'],
-        ]);
-    }
-
-    /**
-     * @param  array<int, array{value: string, label: string, icon: string}>  $stats
-     */
-    private function seedStats(Program $program, array $stats): void
-    {
-        $program->stats()->delete();
-
-        foreach ($stats as $index => $stat) {
-            $program->stats()->create([
-                ...$stat,
-                'sort_order' => $index,
-            ]);
-        }
     }
 
     /**

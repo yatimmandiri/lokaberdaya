@@ -92,7 +92,7 @@ export default function AdminDashboard({ stats, recentMessages }: Props) {
                         <div>
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff5da] px-3 py-1 text-xs font-semibold text-[#4b552a]">
                                 <Sprout className="h-3.5 w-3.5" />
-                                Overview
+                                Ringkasan
                             </span>
                             <h1 className="mt-3 text-3xl font-bold tracking-tight text-gray-900">
                                 Dashboard Admin

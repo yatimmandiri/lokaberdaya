@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronDown, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { useLiveRefresh } from '@/hooks/use-live-refresh';
@@ -33,13 +33,29 @@ const programs = [
     },
 ];
 
-export default function Navbar() {
+export default function Navbar({
+    transparent = false,
+}: {
+    transparent?: boolean;
+}) {
     // Halaman publik/user ikut memperbarui data secara otomatis.
     useLiveRefresh(10000);
 
     const [isProgramOpen, setIsProgramOpen] = useState(false);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
     const [isMobileProgramOpen, setIsMobileProgramOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+
+    useEffect(() => {
+        if (!transparent) return;
+        const onScroll = () => setScrolled(window.scrollY > 20);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, [transparent]);
+
+    // Menu mobile dan keadaan sudah di-scroll membuat navbar tetap solid.
+    const solid = !transparent || scrolled || isMobileOpen;
 
     const { url, props } = usePage();
     const site = props.site ?? {};
@@ -69,7 +85,11 @@ export default function Navbar() {
     const siteName = site.site_name ?? 'Loka Berdaya Amerta';
 
     return (
-        <nav className="fixed top-0 left-0 z-50 w-full bg-[#4b552a] px-4 py-2.5 shadow-md md:px-6 md:py-3">
+        <nav
+            className={`fixed top-0 left-0 z-50 w-full px-4 py-2.5 transition-[background-color,box-shadow] duration-300 md:px-6 md:py-3 ${
+                solid ? 'bg-[#4b552a] shadow-md' : 'bg-transparent shadow-none'
+            }`}
+        >
             <div className="container mx-auto flex items-center justify-between">
                 <div className="flex items-center gap-2 md:gap-3">
                     <img

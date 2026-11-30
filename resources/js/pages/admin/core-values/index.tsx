@@ -25,7 +25,6 @@ const fields: CrudField[] = [
             { value: 'trending-up', label: 'Grafik (trending-up)' },
         ],
     },
-    { name: 'sort_order', label: 'Urutan', type: 'number' },
 ];
 
 export default function AdminCoreValues({ values }: Props) {
@@ -54,8 +53,7 @@ export default function AdminCoreValues({ values }: Props) {
                                 {value.description}
                             </p>
                             <p className="text-xs text-gray-400">
-                                Ikon {value.icon ?? '-'} · Urutan{' '}
-                                {value.sort_order}
+                                Ikon {value.icon ?? '-'}
                             </p>
                         </div>
                     )}

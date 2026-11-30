@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Eloquent\Model;
 use Inertia\Inertia;
 
 abstract class Controller
@@ -12,5 +13,13 @@ abstract class Controller
             'type' => 'success',
             'message' => $message,
         ]);
+    }
+
+    /**
+     * @param  class-string<Model>  $model
+     */
+    protected function nextSortOrder(string $model): int
+    {
+        return (int) $model::query()->max('sort_order') + 1;
     }
 }

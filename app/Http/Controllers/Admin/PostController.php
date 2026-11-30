@@ -36,6 +36,7 @@ class PostController extends Controller
 
         Post::query()->create([
             ...$validated,
+            'sort_order' => $this->nextSortOrder(Post::class),
             'slug' => $this->slug($validated),
             'image_path' => ImageUploader::store($request->file('image'), 'posts'),
             'is_published' => $request->boolean('is_published', true),
@@ -99,7 +100,6 @@ class PostController extends Controller
             'excerpt' => ['nullable', 'string'],
             'body' => ['nullable', 'string'],
             'external_link' => ['nullable', 'url', 'max:255'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
         ]);
 
@@ -112,7 +112,6 @@ class PostController extends Controller
             'excerpt' => $validated['excerpt'] ?? null,
             'body' => $validated['body'] ?? null,
             'external_link' => $validated['external_link'] ?? null,
-            'sort_order' => (int) ($validated['sort_order'] ?? 0),
         ];
     }
 

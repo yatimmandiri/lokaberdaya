@@ -17,7 +17,6 @@ const fields: CrudField[] = [
         label: 'Slug URL',
         placeholder: 'Kosongkan untuk otomatis',
     },
-    { name: 'sort_order', label: 'Urutan', type: 'number' },
 ];
 
 const tableColumns: CrudTableColumn<PostCategory>[] = [
@@ -40,7 +39,6 @@ const tableColumns: CrudTableColumn<PostCategory>[] = [
         label: 'Artikel',
         render: (category) => `${category.posts_count ?? 0} artikel`,
     },
-    { key: 'sort_order', label: 'Urutan' },
 ];
 
 export default function AdminCategories({ categories }: Props) {
@@ -67,7 +65,7 @@ export default function AdminCategories({ categories }: Props) {
                             </p>
                             <p className="text-sm text-gray-500">
                                 /{category.slug} · {category.posts_count ?? 0}{' '}
-                                artikel · Urutan {category.sort_order}
+                                artikel
                             </p>
                         </div>
                     )}

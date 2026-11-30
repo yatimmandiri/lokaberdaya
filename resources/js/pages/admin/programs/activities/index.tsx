@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { alertValidationErrors, confirmDelete } from '@/lib/sweet-alert';
 import type { Program, ProgramActivity } from '@/types/content';
 
 type Props = {
@@ -9,18 +10,14 @@ type Props = {
 };
 
 export default function AdminProgramActivities({ program, activities }: Props) {
-    const remove = (activity: ProgramActivity) => {
-        if (
-            !window.confirm(
-                `Hapus kegiatan "${activity.city}"? Tindakan ini tidak dapat dibatalkan.`,
-            )
-        ) {
+    const remove = async (activity: ProgramActivity) => {
+        if (!(await confirmDelete(activity.city))) {
             return;
         }
 
         router.delete(
             `/admin/programs/${program.id}/activities/${activity.id}`,
-            { preserveScroll: true },
+            { preserveScroll: true, onError: alertValidationErrors },
         );
     };
 
@@ -86,9 +83,6 @@ export default function AdminProgramActivities({ program, activities }: Props) {
                                                 ' · ',
                                             )}
                                         </p>
-                                        <p className="mt-1 text-xs text-gray-400">
-                                            Urutan {activity.sort_order}
-                                        </p>
                                     </div>
                                 </div>
 
@@ -104,6 +98,8 @@ export default function AdminProgramActivities({ program, activities }: Props) {
                                         variant="destructive"
                                         size="sm"
                                         onClick={() => remove(activity)}
+                                        aria-label={`Hapus kegiatan ${activity.city}`}
+                                        title={`Hapus kegiatan ${activity.city}`}
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>

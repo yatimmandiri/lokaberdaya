@@ -1,9 +1,29 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { type ColumnDef } from '@tanstack/react-table';
-import { MapPin, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
+import {
+    Image as ImageIcon,
+    MapPin,
+    MoreHorizontal,
+    Pencil,
+    Plus,
+    Trash2,
+    Users,
+    X,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DataTable } from '@/components/admin/data-table';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+    alertValidationErrors,
+    confirmDelete as confirmDeleteAction,
+} from '@/lib/sweet-alert';
 import type { UmkmRegion } from '@/types/content';
 
 type Props = {
@@ -21,17 +41,19 @@ export default function AdminUmkm({ regions }: Props) {
     const [search, setSearch] = useState('');
     const [sortBy, setSortBy] = useState<SortFilter>('default');
 
-    const remove = (region: UmkmRegion) => {
-        if (
-            !window.confirm(
-                `Hapus wilayah "${region.city}" beserta gambar dan penerima manfaatnya? Tindakan ini tidak dapat dibatalkan.`,
-            )
-        ) {
-            return;
-        }
-
-        router.delete(`/admin/umkm/${region.id}`, { preserveScroll: true });
-    };
+    const totals = useMemo(
+        () => ({
+            beneficiaries: regions.reduce(
+                (total, region) => total + (region.beneficiaries_count ?? 0),
+                0,
+            ),
+            images: regions.reduce(
+                (total, region) => total + (region.images_count ?? 0),
+                0,
+            ),
+        }),
+        [regions],
+    );
 
     const filteredAndSorted = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -66,12 +88,28 @@ export default function AdminUmkm({ regions }: Props) {
 
     const hasActiveFilter = search.trim() !== '' || sortBy !== 'default';
 
+    const remove = async (region: UmkmRegion) => {
+        if (
+            !(await confirmDeleteAction(
+                region.city,
+                `Wilayah ${region.city} beserta ${region.beneficiaries_count ?? 0} penerima manfaat dan ${region.images_count ?? 0} gambar akan dihapus permanen.`,
+            ))
+        ) {
+            return;
+        }
+
+        router.delete(`/admin/umkm/${region.id}`, {
+            preserveScroll: true,
+            onError: alertValidationErrors,
+        });
+    };
+
     const columns: ColumnDef<UmkmRegion>[] = [
         {
             id: 'city',
             accessorFn: (region) => region.city,
             header: 'Wilayah',
-            meta: { className: 'max-w-[420px]' },
+            meta: { className: 'min-w-[260px] max-w-[420px]' },
             cell: ({ row }) => (
                 <div>
                     <p className="flex items-center gap-2 font-semibold text-gray-900">
@@ -90,7 +128,7 @@ export default function AdminUmkm({ regions }: Props) {
             accessorFn: (region) => region.beneficiaries_count ?? 0,
             header: 'Penerima Manfaat',
             cell: ({ row }) => (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap text-gray-600">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-gray-600">
                     <Users className="h-4 w-4 text-gray-400" />
                     {row.original.beneficiaries_count ?? 0} penerima
                 </span>
@@ -101,40 +139,51 @@ export default function AdminUmkm({ regions }: Props) {
             accessorFn: (region) => region.images_count ?? 0,
             header: 'Gambar',
             cell: ({ row }) => (
-                <span className="whitespace-nowrap text-gray-600">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-gray-600">
+                    <ImageIcon className="h-4 w-4 text-gray-400" />
                     {row.original.images_count ?? 0} gambar
                 </span>
-            ),
-        },
-        {
-            id: 'sort_order',
-            accessorFn: (region) => region.sort_order,
-            header: 'Urutan',
-            cell: ({ row }) => (
-                <span className="text-gray-500">{row.original.sort_order}</span>
             ),
         },
         {
             id: 'actions',
             header: 'Aksi',
             enableSorting: false,
+            meta: { className: 'w-14 text-right' },
             cell: ({ row }) => (
-                <div className="flex items-center justify-end gap-2">
-                    <Link
-                        href={`/admin/umkm/${row.original.id}/edit`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-                    >
-                        <Pencil className="h-4 w-4" /> Edit
-                    </Link>
-                    <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => remove(row.original)}
-                    >
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
-                </div>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Aksi untuk ${row.original.city}`}
+                        >
+                            <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-52">
+                        <DropdownMenuItem asChild>
+                            <Link
+                                href={`/admin/umkm/${row.original.id}/beneficiaries`}
+                            >
+                                <Users className="h-4 w-4" /> Lihat penerima
+                            </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href={`/admin/umkm/${row.original.id}/edit`}>
+                                <Pencil className="h-4 w-4" /> Edit wilayah
+                            </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={() => void remove(row.original)}
+                        >
+                            <Trash2 className="h-4 w-4" /> Hapus wilayah
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             ),
         },
     ];
@@ -154,19 +203,57 @@ export default function AdminUmkm({ regions }: Props) {
                             galeri dan daftar pelakunya.
                         </p>
                     </div>
-                    <Link
-                        href="/admin/umkm/create"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#4b552a] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#3a4220]"
+                    <Button
+                        asChild
+                        className="bg-[#4b552a] text-white hover:bg-[#3a4220]"
                     >
-                        <Plus className="h-4 w-4" /> Tambah Wilayah
-                    </Link>
+                        <Link href="/admin/umkm/create">
+                            <Plus className="h-4 w-4" /> Tambah Wilayah
+                        </Link>
+                    </Button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {[
+                        {
+                            label: 'Total wilayah',
+                            value: regions.length,
+                            icon: MapPin,
+                        },
+                        {
+                            label: 'Total penerima manfaat',
+                            value: totals.beneficiaries,
+                            icon: Users,
+                        },
+                        {
+                            label: 'Total gambar galeri',
+                            value: totals.images,
+                            icon: ImageIcon,
+                        },
+                    ].map(({ label, value, icon: Icon }) => (
+                        <div
+                            key={label}
+                            className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+                        >
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#eff5da] text-[#4b552a]">
+                                <Icon className="h-5 w-5" />
+                            </span>
+                            <div className="min-w-0">
+                                <p className="text-xs text-gray-500">{label}</p>
+                                <p className="text-xl font-semibold text-gray-900">
+                                    {value}
+                                </p>
+                            </div>
+                        </div>
+                    ))}
                 </div>
 
                 <DataTable
                     columns={columns}
                     data={filteredAndSorted}
                     totalCount={regions.length}
-                    minWidthClass="min-w-[760px]"
+                    minWidthClass="min-w-[700px]"
+                    stickyHeader
                     emptyMessage={
                         regions.length === 0
                             ? 'Belum ada wilayah UMKM.'
@@ -180,13 +267,14 @@ export default function AdminUmkm({ regions }: Props) {
                     toolbar={
                         <>
                             <select
+                                aria-label="Urutkan wilayah"
                                 value={sortBy}
                                 onChange={(event) =>
                                     setSortBy(event.target.value as SortFilter)
                                 }
-                                className="h-9 rounded-lg border border-gray-300 bg-white px-3 pr-8 text-sm text-gray-700 transition outline-none hover:bg-gray-50 focus:border-[#4b552a] focus:ring-1 focus:ring-[#4b552a]"
+                                className="h-10 rounded-lg border border-gray-300 bg-white px-3 pr-8 text-sm text-gray-700 transition outline-none hover:bg-gray-50 focus:border-[#4b552a] focus:ring-1 focus:ring-[#4b552a]"
                             >
-                                <option value="default">Urutan Default</option>
+                                <option value="default">Default</option>
                                 <option value="az">Nama Kota (A-Z)</option>
                                 <option value="za">Nama Kota (Z-A)</option>
                                 <option value="most_beneficiaries">
@@ -198,16 +286,17 @@ export default function AdminUmkm({ regions }: Props) {
                             </select>
 
                             {hasActiveFilter && (
-                                <button
+                                <Button
                                     type="button"
+                                    variant="outline"
+                                    className="h-10"
                                     onClick={() => {
                                         setSearch('');
                                         setSortBy('default');
                                     }}
-                                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                                 >
                                     <X className="h-4 w-4" /> Reset
-                                </button>
+                                </Button>
                             )}
                         </>
                     }

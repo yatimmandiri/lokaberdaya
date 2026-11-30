@@ -20,7 +20,6 @@ const fields: CrudField[] = [
         type: 'file',
         help: 'Kosongkan jika tidak ingin mengubah logo.',
     },
-    { name: 'sort_order', label: 'Urutan', type: 'number' },
     { name: 'is_active', label: 'Tampilkan di landing page', type: 'checkbox' },
 ];
 
@@ -38,7 +37,7 @@ const tableColumns: CrudTableColumn<Partner>[] = [
                     />
                 ) : (
                     <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded border border-dashed border-gray-300 text-[10px] text-gray-400">
-                        No logo
+                        Tanpa logo
                     </div>
                 )}
                 <span className="font-semibold text-gray-900">
@@ -64,7 +63,6 @@ const tableColumns: CrudTableColumn<Partner>[] = [
                 <span className="text-gray-400">-</span>
             ),
     },
-    { key: 'sort_order', label: 'Urutan' },
     {
         key: 'is_active',
         label: 'Status',
@@ -99,7 +97,7 @@ export default function AdminPartners({ partners }: Props) {
                                 />
                             ) : (
                                 <div className="flex h-12 w-20 items-center justify-center rounded border border-dashed border-gray-300 text-xs text-gray-400">
-                                    No logo
+                                    Tanpa logo
                                 </div>
                             )}
                             <div>
@@ -107,7 +105,6 @@ export default function AdminPartners({ partners }: Props) {
                                     {partner.name}
                                 </p>
                                 <p className="text-xs text-gray-400">
-                                    Urutan {partner.sort_order} ·{' '}
                                     {partner.is_active ? (
                                         <span className="font-medium text-green-600">
                                             Aktif

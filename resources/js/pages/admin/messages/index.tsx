@@ -14,6 +14,7 @@ import {
 import { useMemo, useState } from 'react';
 import { DataTable } from '@/components/admin/data-table';
 import { Button } from '@/components/ui/button';
+import { alertValidationErrors, confirmDelete } from '@/lib/sweet-alert';
 import type { ContactMessage } from '@/types/content';
 
 type Props = {
@@ -94,15 +95,20 @@ export default function AdminMessages({ messages }: Props) {
         router.patch(
             `/admin/messages/${message.id}/toggle-read`,
             {},
-            { preserveScroll: true, preserveState: true },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onError: alertValidationErrors,
+            },
         );
     };
 
-    const remove = (message: ContactMessage) => {
+    const remove = async (message: ContactMessage) => {
         if (
-            !window.confirm(
-                `Hapus pesan dari "${message.name}"? Tindakan ini tidak dapat dibatalkan.`,
-            )
+            !(await confirmDelete(
+                message.name,
+                'Pesan ini akan dihapus permanen dan tidak dapat dikembalikan.',
+            ))
         ) {
             return;
         }
@@ -110,6 +116,7 @@ export default function AdminMessages({ messages }: Props) {
         router.delete(`/admin/messages/${message.id}`, {
             preserveScroll: true,
             preserveState: true,
+            onError: alertValidationErrors,
         });
     };
 
@@ -264,6 +271,8 @@ export default function AdminMessages({ messages }: Props) {
                         variant="destructive"
                         size="sm"
                         onClick={() => remove(row.original)}
+                        aria-label={`Hapus pesan dari ${row.original.name}`}
+                        title={`Hapus pesan dari ${row.original.name}`}
                     >
                         <Trash2 className="h-4 w-4" />
                     </Button>
@@ -283,10 +292,6 @@ export default function AdminMessages({ messages }: Props) {
                             <h1 className="text-2xl font-bold text-gray-900">
                                 Pesan Masuk
                             </h1>
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff5da] px-2.5 py-1 text-xs font-medium text-[#4b552a]">
-                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500" />
-                                Diperbarui otomatis
-                            </span>
                         </div>
                         <p className="mt-1 text-sm text-gray-500">
                             Pesan yang dikirim pengunjung melalui halaman

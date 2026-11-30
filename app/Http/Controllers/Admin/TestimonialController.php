@@ -26,7 +26,6 @@ class TestimonialController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'role' => ['nullable', 'string', 'max:255'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -35,7 +34,7 @@ class TestimonialController extends Controller
             'name' => $validated['name'],
             'role' => $validated['role'] ?? null,
             'photo_path' => ImageUploader::store($request->file('photo'), 'testimonials'),
-            'sort_order' => $validated['sort_order'] ?? 0,
+            'sort_order' => $this->nextSortOrder(Testimonial::class),
             'is_active' => $request->boolean('is_active', true),
         ]);
 
@@ -51,7 +50,6 @@ class TestimonialController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'role' => ['nullable', 'string', 'max:255'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -59,7 +57,6 @@ class TestimonialController extends Controller
             'quote' => $validated['quote'],
             'name' => $validated['name'],
             'role' => $validated['role'] ?? null,
-            'sort_order' => $validated['sort_order'] ?? 0,
             'is_active' => $request->boolean('is_active'),
         ];
 

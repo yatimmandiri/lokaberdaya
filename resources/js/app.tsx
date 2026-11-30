@@ -3,6 +3,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
+import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -22,8 +23,8 @@ void createInertiaApp({
             case name === 'program-activity':
             case name === 'umkm-region':
             case name === 'blog':
-                // <--- TAMBAHAN BARU: Agar landing page bebas sidebar
-                return null;
+                // Halaman publik bebas sidebar, tetapi tetap mendapat tombol kembali ke atas.
+                return PublicLayout;
             case name.startsWith('auth/'):
                 return null;
             case name.startsWith('settings/'):

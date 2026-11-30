@@ -62,6 +62,13 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::put('programs/{program}/activities/{activity}', [ProgramActivityController::class, 'update'])->name('programs.activities.update');
     Route::delete('programs/{program}/activities/{activity}', [ProgramActivityController::class, 'destroy'])->name('programs.activities.destroy');
 
+    Route::get('umkm/{region}/beneficiaries', [UmkmRegionController::class, 'beneficiaries'])
+        ->name('umkm.beneficiaries.index');
+    Route::get('umkm/import-beneficiaries/template', [UmkmRegionController::class, 'downloadTemplate'])
+        ->name('umkm.beneficiaries.template');
+    Route::post('umkm/{region}/import-beneficiaries', [UmkmRegionController::class, 'importBeneficiaries'])
+        ->name('umkm.beneficiaries.import');
+
     Route::resource('umkm', UmkmRegionController::class)
         ->except(['show'])
         ->parameters(['umkm' => 'region']);

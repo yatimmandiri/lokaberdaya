@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Program;
 use App\Models\UmkmRegion;
+use App\Support\ProgramStats;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,11 +30,10 @@ class ProgramController extends Controller
     {
         $program = Program::query()
             ->where('slug', 'umkm')
-            ->with('stats')
             ->firstOrFail();
 
         return Inertia::render('umkm', [
-            'program' => $program,
+            'program' => $this->withStats($program),
             'regions' => UmkmRegion::query()
                 ->with(['images', 'beneficiaries'])
                 ->orderBy('sort_order')
@@ -45,7 +45,6 @@ class ProgramController extends Controller
     {
         $programModel = Program::query()
             ->where('slug', $program)
-            ->with('stats')
             ->firstOrFail();
 
         if ($programModel->slug === 'umkm') {
@@ -57,7 +56,7 @@ class ProgramController extends Controller
             abort_if($region === null, 404);
 
             return Inertia::render('umkm-region', [
-                'program' => $programModel,
+                'program' => $this->withStats($programModel),
                 'region' => $region,
             ]);
         }
@@ -69,7 +68,7 @@ class ProgramController extends Controller
         abort_if($activity === null, 404);
 
         return Inertia::render('program-activity', [
-            'program' => $programModel,
+            'program' => $this->withStats($programModel),
             'activity' => $activity,
         ]);
     }
@@ -78,11 +77,16 @@ class ProgramController extends Controller
     {
         $program = Program::query()
             ->where('slug', $slug)
-            ->with(['stats', 'activities'])
+            ->with('activities')
             ->firstOrFail();
 
         return Inertia::render($component, [
-            'program' => $program,
+            'program' => $this->withStats($program),
         ]);
+    }
+
+    private function withStats(Program $program): Program
+    {
+        return $program->setRelation('stats', collect(ProgramStats::for($program)));
     }
 }

@@ -24,12 +24,11 @@ class CoreValueController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
             'icon' => ['nullable', 'string', 'max:255'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
         CoreValue::query()->create([
             ...$validated,
-            'sort_order' => $validated['sort_order'] ?? 0,
+            'sort_order' => $this->nextSortOrder(CoreValue::class),
         ]);
 
         $this->flashSuccess('Nilai berhasil ditambahkan.');
@@ -43,13 +42,9 @@ class CoreValueController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
             'icon' => ['nullable', 'string', 'max:255'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $coreValue->update([
-            ...$validated,
-            'sort_order' => $validated['sort_order'] ?? 0,
-        ]);
+        $coreValue->update($validated);
 
         $this->flashSuccess('Nilai berhasil diperbarui.');
 

@@ -35,6 +35,7 @@ class ProgramActivityController extends Controller
 
         $program->activities()->create([
             ...$validated,
+            'sort_order' => $this->nextSortOrder(ProgramActivity::class),
             'detail_items' => $this->detailItems($request),
             'image_path' => ImageUploader::store($request->file('image'), 'activities'),
         ]);
@@ -98,7 +99,6 @@ class ProgramActivityController extends Controller
             'category' => ['nullable', 'string', 'max:255'],
             'details' => ['nullable', 'string'],
             'long_description' => ['nullable', 'string'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
         ]);
 
@@ -106,7 +106,6 @@ class ProgramActivityController extends Controller
             'city' => $validated['city'],
             'category' => $validated['category'] ?? null,
             'long_description' => $validated['long_description'] ?? null,
-            'sort_order' => (int) ($validated['sort_order'] ?? 0),
         ];
     }
 

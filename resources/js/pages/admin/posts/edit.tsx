@@ -1,9 +1,12 @@
 import { type FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
+import { ImageUploadField } from '@/components/admin/image-upload-field';
+import { StickySaveBar } from '@/components/admin/sticky-save-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { alertValidationErrors, confirmSave } from '@/lib/sweet-alert';
 import type { Post, PostCategory } from '@/types/content';
 
 type Props = {
@@ -39,27 +42,30 @@ export default function AdminPostEdit({ post, categories }: Props) {
         excerpt: post?.excerpt ?? '',
         body: post?.body ?? '',
         external_link: post?.external_link ?? '',
-        sort_order: post?.sort_order ?? 0,
         is_published: post?.is_published ?? true,
         image: null as File | null,
     });
 
-    const submit = (event: FormEvent) => {
+    const submit = async (event: FormEvent) => {
         event.preventDefault();
 
+        if (!(await confirmSave())) {
+            return;
+        }
+
+        const options = {
+            forceFormData: true,
+            preserveScroll: true,
+            onError: alertValidationErrors,
+        };
+
         if (isEditing) {
-            form.put(`/admin/posts/${post.id}`, {
-                forceFormData: true,
-                preserveScroll: true,
-            });
+            form.put(`/admin/posts/${post.id}`, options);
 
             return;
         }
 
-        form.post('/admin/posts', {
-            forceFormData: true,
-            preserveScroll: true,
-        });
+        form.post('/admin/posts', options);
     };
 
     return (
@@ -92,6 +98,15 @@ export default function AdminPostEdit({ post, categories }: Props) {
                 </div>
 
                 <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <div className="mb-4 border-b border-gray-100 pb-3">
+                        <h2 className="text-lg font-semibold text-gray-900">
+                            Informasi Artikel
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-500">
+                            Judul, konten, kategori, dan gambar cover artikel.
+                        </p>
+                    </div>
+
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div>
                             <Label className={labelClass}>Judul *</Label>
@@ -184,21 +199,6 @@ export default function AdminPostEdit({ post, categories }: Props) {
                             )}
                         </div>
 
-                        <div>
-                            <Label className={labelClass}>Urutan</Label>
-                            <Input
-                                type="number"
-                                value={form.data.sort_order}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'sort_order',
-                                        Number(event.target.value),
-                                    )
-                                }
-                                className="bg-white"
-                            />
-                        </div>
-
                         <div className="md:col-span-2">
                             <Label className={labelClass}>
                                 Link Eksternal (opsional)
@@ -245,30 +245,16 @@ export default function AdminPostEdit({ post, categories }: Props) {
                             />
                         </div>
 
-                        <div>
-                            <Label className={labelClass}>Gambar Cover</Label>
-                            {post?.image_url && (
-                                <img
-                                    src={post.image_url}
-                                    alt={post.title}
-                                    className="mb-2 h-24 w-auto rounded border border-gray-200 object-cover"
-                                />
-                            )}
-                            <Input
-                                type="file"
-                                accept="image/*"
-                                onChange={(event) =>
-                                    form.setData(
-                                        'image',
-                                        event.target.files?.[0] ?? null,
-                                    )
-                                }
-                                className="bg-white"
-                            />
-                            <p className="mt-1 text-xs text-gray-500">
-                                Kosongkan jika tidak ingin mengubah gambar.
-                            </p>
-                        </div>
+                        <ImageUploadField
+                            id="image"
+                            label="Gambar Cover"
+                            value={form.data.image}
+                            onChange={(file) => form.setData('image', file)}
+                            currentUrl={post?.image_url}
+                            error={form.errors.image}
+                            help="Tampil di daftar artikel dan halaman blog. Kosongkan jika tidak ingin mengubah gambar."
+                            full
+                        />
 
                         <div className="flex items-center gap-2 pt-6">
                             <input
@@ -293,11 +279,14 @@ export default function AdminPostEdit({ post, categories }: Props) {
                     </div>
                 </section>
 
-                <div className="flex justify-end">
-                    <Button type="submit" disabled={form.processing}>
-                        {isEditing ? 'Simpan Perubahan' : 'Simpan Artikel'}
-                    </Button>
-                </div>
+                <StickySaveBar
+                    isDirty={form.isDirty}
+                    processing={form.processing}
+                    submitLabel={
+                        isEditing ? 'Simpan Perubahan' : 'Simpan Artikel'
+                    }
+                    cancelHref="/admin/posts"
+                />
             </form>
         </>
     );

@@ -62,6 +62,49 @@ test('landing quick stats follow added and deleted data', function () {
             ->where('landingStats.2.value', '28'));
 });
 
+test('program stats are calculated from cms data', function () {
+    $this->seed(ContentSeeder::class);
+
+    $this->get(route('agriculture'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('agriculture')
+            ->where('program.stats.0.label', 'Penerima Manfaat')
+            ->where('program.stats.0.value', '93')
+            ->where('program.stats.1.value', '9 Kota')
+            ->where('program.stats.2.value', '107,55 Ton'));
+
+    $this->get(route('umkm'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('umkm')
+            ->where('program.stats.0.value', '37')
+            ->where('program.stats.1.value', '13 Wilayah'));
+});
+
+test('program stats follow activity changes', function () {
+    $this->seed(ContentSeeder::class);
+
+    $program = Program::query()->where('slug', 'agriculture')->firstOrFail();
+    $activity = $program->activities()->firstOrFail();
+
+    $activity->update(['detail_items' => ['Jumlah PM: 20']]);
+
+    $this->get(route('agriculture'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('program.stats.0.value', '100')
+            ->where('program.stats.1.value', '9 Kota'));
+
+    $activity->delete();
+
+    $this->get(route('agriculture'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('program.stats.0.value', '80')
+            ->where('program.stats.1.value', '8 Kota'));
+});
+
 test('admin can open every cms page', function () {
     $this->seed(ContentSeeder::class);
 

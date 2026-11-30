@@ -291,7 +291,7 @@ export default function Landing({
                 .tilt-card:hover { transform: translateY(-6px) rotate(-0.4deg); }
             `}</style>
 
-            <Navbar />
+            <Navbar transparent />
 
             {/* ============ HERO ============ */}
             <section className="relative h-svh w-full overflow-hidden">

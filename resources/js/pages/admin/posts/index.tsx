@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DataTable } from '@/components/admin/data-table';
 import { Button } from '@/components/ui/button';
+import { alertValidationErrors, confirmDelete } from '@/lib/sweet-alert';
 import type { Post } from '@/types/content';
 
 type Props = {
@@ -31,16 +32,15 @@ export default function AdminPosts({ posts }: Props) {
     const [status, setStatus] = useState<StatusFilter>('all');
     const [categoryId, setCategoryId] = useState<string>('all');
 
-    const remove = (post: Post) => {
-        if (
-            !window.confirm(
-                `Hapus artikel "${post.title}"? Tindakan ini tidak dapat dibatalkan.`,
-            )
-        ) {
+    const remove = async (post: Post) => {
+        if (!(await confirmDelete(post.title))) {
             return;
         }
 
-        router.delete(`/admin/posts/${post.id}`, { preserveScroll: true });
+        router.delete(`/admin/posts/${post.id}`, {
+            preserveScroll: true,
+            onError: alertValidationErrors,
+        });
     };
 
     const categories = useMemo(() => {
@@ -176,6 +176,8 @@ export default function AdminPosts({ posts }: Props) {
                         variant="destructive"
                         size="sm"
                         onClick={() => remove(row.original)}
+                        aria-label={`Hapus artikel ${row.original.title}`}
+                        title={`Hapus artikel ${row.original.title}`}
                     >
                         <Trash2 className="h-4 w-4" />
                     </Button>

@@ -1,8 +1,11 @@
 import { type FormEvent, useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
+import { ImageUploadField } from '@/components/admin/image-upload-field';
+import { StickySaveBar } from '@/components/admin/sticky-save-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { alertValidationErrors, confirmSave } from '@/lib/sweet-alert';
 
 export type SettingsGroup = {
     title: string;
@@ -77,8 +80,12 @@ export function SettingsForm({
     const [activeTab, setActiveTab] = useState(tabs[0].title);
     const activeGroup = tabs.find((tab) => tab.title === activeTab) ?? tabs[0];
 
-    const submit = (event: FormEvent) => {
+    const submit = async (event: FormEvent) => {
         event.preventDefault();
+
+        if (!(await confirmSave())) {
+            return;
+        }
 
         form.put(saveUrl, {
             forceFormData: true,
@@ -92,6 +99,8 @@ export function SettingsForm({
                 if (target) {
                     setActiveTab(target.title);
                 }
+
+                alertValidationErrors(errors);
             },
         });
     };
@@ -126,35 +135,24 @@ export function SettingsForm({
         </div>
     );
 
-    const renderImageField = (key: string) => (
-        <div key={key}>
-            <Label htmlFor={key} className="mb-1.5 block">
-                {imageLabels[key] ?? key}
-            </Label>
-            {settings[key] && (
-                <img
-                    src={settings[key] as string}
-                    alt={imageLabels[key] ?? key}
-                    className="mb-2 h-20 w-auto rounded border border-gray-200 object-contain p-1"
-                />
-            )}
-            <Input
+    const renderImageField = (key: string) => {
+        const isLogo = key.toLowerCase().includes('logo');
+
+        return (
+            <ImageUploadField
+                key={key}
                 id={key}
-                type="file"
-                accept="image/*"
-                onChange={(event) =>
-                    form.setData(key, event.target.files?.[0] ?? null)
-                }
-                className="bg-white"
+                label={imageLabels[key] ?? key}
+                value={form.data[key]}
+                onChange={(file) => form.setData(key, file)}
+                currentUrl={settings[key]}
+                error={form.errors[key]}
+                help="Kosongkan jika tidak ingin mengubah gambar."
+                variant={isLogo ? 'logo' : 'cover'}
+                full={!isLogo}
             />
-            <p className="mt-1 text-xs text-gray-500">
-                Kosongkan jika tidak ingin mengubah gambar.
-            </p>
-            {form.errors[key] && (
-                <p className="mt-1 text-sm text-red-500">{form.errors[key]}</p>
-            )}
-        </div>
-    );
+        );
+    };
 
     return (
         <>
@@ -206,11 +204,11 @@ export function SettingsForm({
                     </div>
                 </div>
 
-                <div className="flex justify-end">
-                    <Button type="submit" disabled={form.processing}>
-                        {saveLabel}
-                    </Button>
-                </div>
+                <StickySaveBar
+                    isDirty={form.isDirty}
+                    processing={form.processing}
+                    submitLabel={saveLabel}
+                />
             </form>
         </>
     );

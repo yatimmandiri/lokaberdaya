@@ -1,9 +1,12 @@
 import { type FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { ImageUploadField } from '@/components/admin/image-upload-field';
+import { StickySaveBar } from '@/components/admin/sticky-save-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { alertValidationErrors, confirmSave } from '@/lib/sweet-alert';
 import type { Program } from '@/types/content';
 
 type Props = {
@@ -13,24 +16,6 @@ type Props = {
         peternakan_breeding_description: string;
     } | null;
 };
-
-type StatInput = {
-    label: string;
-    value: string;
-    icon: string;
-    sort_order: number;
-};
-
-const iconOptions = [
-    { value: 'users', label: 'Pengguna (users)' },
-    { value: 'building', label: 'Gedung (building)' },
-    { value: 'wheat', label: 'Gandum (wheat)' },
-    { value: 'tree-pine', label: 'Pohon (tree-pine)' },
-    { value: 'milk', label: 'Susu (milk)' },
-    { value: 'wallet', label: 'Dompet (wallet)' },
-    { value: 'map-pin', label: 'Lokasi (map-pin)' },
-    { value: 'trending-up', label: 'Grafik (trending-up)' },
-];
 
 const labelClass = 'mb-1.5 block';
 const textareaClass =
@@ -46,59 +31,26 @@ export default function AdminProgramEdit({
         page_title: program.page_title ?? '',
         short_description: program.short_description ?? '',
         hero_description: program.hero_description ?? '',
-        sort_order: program.sort_order,
         is_active: program.is_active,
         hero_image: null as File | null,
-        stats: (program.stats ?? []).map<StatInput>((stat) => ({
-            label: stat.label,
-            value: stat.value,
-            icon: stat.icon ?? 'users',
-            sort_order: stat.sort_order,
-        })),
         peternakan_fattening_description:
             peternakanSettings?.peternakan_fattening_description ?? '',
         peternakan_breeding_description:
             peternakanSettings?.peternakan_breeding_description ?? '',
     });
 
-    const submit = (event: FormEvent) => {
+    const submit = async (event: FormEvent) => {
         event.preventDefault();
+
+        if (!(await confirmSave())) {
+            return;
+        }
 
         form.put(`/admin/programs/${program.id}`, {
             forceFormData: true,
             preserveScroll: true,
+            onError: alertValidationErrors,
         });
-    };
-
-    const updateStat = (
-        index: number,
-        key: keyof StatInput,
-        value: string | number,
-    ) => {
-        const stats = form.data.stats.map((stat, statIndex) =>
-            statIndex === index ? { ...stat, [key]: value } : stat,
-        );
-
-        form.setData('stats', stats);
-    };
-
-    const addStat = () => {
-        form.setData('stats', [
-            ...form.data.stats,
-            {
-                label: '',
-                value: '',
-                icon: 'users',
-                sort_order: form.data.stats.length,
-            },
-        ]);
-    };
-
-    const removeStat = (index: number) => {
-        form.setData(
-            'stats',
-            form.data.stats.filter((_, statIndex) => statIndex !== index),
-        );
     };
 
     return (
@@ -125,9 +77,15 @@ export default function AdminProgramEdit({
                 </div>
 
                 <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                    <h2 className="mb-4 border-b border-gray-100 pb-3 text-lg font-semibold text-gray-900">
-                        Informasi Program
-                    </h2>
+                    <div className="mb-4 border-b border-gray-100 pb-3">
+                        <h2 className="text-lg font-semibold text-gray-900">
+                            Informasi Program
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-500">
+                            Judul, deskripsi, gambar hero, dan status tampilan
+                            program.
+                        </p>
+                    </div>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div>
@@ -176,21 +134,6 @@ export default function AdminProgramEdit({
                             />
                         </div>
 
-                        <div>
-                            <Label className={labelClass}>Urutan</Label>
-                            <Input
-                                type="number"
-                                value={form.data.sort_order}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'sort_order',
-                                        Number(event.target.value),
-                                    )
-                                }
-                                className="bg-white"
-                            />
-                        </div>
-
                         <div className="md:col-span-2">
                             <Label className={labelClass}>
                                 Deskripsi Singkat
@@ -226,30 +169,18 @@ export default function AdminProgramEdit({
                             />
                         </div>
 
-                        <div>
-                            <Label className={labelClass}>Gambar Hero</Label>
-                            {program.hero_image_url && (
-                                <img
-                                    src={program.hero_image_url}
-                                    alt={program.title}
-                                    className="mb-2 h-24 w-auto rounded border border-gray-200 object-cover"
-                                />
-                            )}
-                            <Input
-                                type="file"
-                                accept="image/*"
-                                onChange={(event) =>
-                                    form.setData(
-                                        'hero_image',
-                                        event.target.files?.[0] ?? null,
-                                    )
-                                }
-                                className="bg-white"
-                            />
-                            <p className="mt-1 text-xs text-gray-500">
-                                Kosongkan jika tidak ingin mengubah gambar.
-                            </p>
-                        </div>
+                        <ImageUploadField
+                            id="hero_image"
+                            label="Gambar Hero"
+                            value={form.data.hero_image}
+                            onChange={(file) =>
+                                form.setData('hero_image', file)
+                            }
+                            currentUrl={program.hero_image_url}
+                            error={form.errors.hero_image}
+                            help="Gambar latar di bagian atas halaman program. Kosongkan jika tidak ingin mengubah gambar."
+                            full
+                        />
 
                         <div className="flex items-center gap-2 pt-6">
                             <input
@@ -272,108 +203,6 @@ export default function AdminProgramEdit({
                             </Label>
                         </div>
                     </div>
-                </section>
-
-                <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                    <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
-                        <h2 className="text-lg font-semibold text-gray-900">
-                            Statistik Program
-                        </h2>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={addStat}
-                        >
-                            <Plus className="mr-1 h-4 w-4" /> Tambah Statistik
-                        </Button>
-                    </div>
-
-                    {form.data.stats.length === 0 ? (
-                        <p className="text-sm text-gray-500">
-                            Belum ada statistik. Klik "Tambah Statistik".
-                        </p>
-                    ) : (
-                        <div className="space-y-3">
-                            {form.data.stats.map((stat, index) => (
-                                <div
-                                    key={index}
-                                    className="grid grid-cols-1 gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 md:grid-cols-12"
-                                >
-                                    <div className="md:col-span-3">
-                                        <Label className={labelClass}>
-                                            Nilai
-                                        </Label>
-                                        <Input
-                                            value={stat.value}
-                                            onChange={(event) =>
-                                                updateStat(
-                                                    index,
-                                                    'value',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            placeholder="100+"
-                                            className="bg-white"
-                                        />
-                                    </div>
-                                    <div className="md:col-span-4">
-                                        <Label className={labelClass}>
-                                            Label
-                                        </Label>
-                                        <Input
-                                            value={stat.label}
-                                            onChange={(event) =>
-                                                updateStat(
-                                                    index,
-                                                    'label',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            placeholder="Penerima Manfaat"
-                                            className="bg-white"
-                                        />
-                                    </div>
-                                    <div className="md:col-span-3">
-                                        <Label className={labelClass}>
-                                            Ikon
-                                        </Label>
-                                        <select
-                                            value={stat.icon}
-                                            onChange={(event) =>
-                                                updateStat(
-                                                    index,
-                                                    'icon',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#4b552a] focus:outline-none"
-                                        >
-                                            {iconOptions.map((option) => (
-                                                <option
-                                                    key={option.value}
-                                                    value={option.value}
-                                                >
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div className="flex items-end md:col-span-2">
-                                        <Button
-                                            type="button"
-                                            variant="destructive"
-                                            size="sm"
-                                            className="w-full"
-                                            onClick={() => removeStat(index)}
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
                 </section>
 
                 {peternakanSettings && (
@@ -456,11 +285,12 @@ export default function AdminProgramEdit({
                     </section>
                 )}
 
-                <div className="flex justify-end">
-                    <Button type="submit" disabled={form.processing}>
-                        Simpan Program
-                    </Button>
-                </div>
+                <StickySaveBar
+                    isDirty={form.isDirty}
+                    processing={form.processing}
+                    submitLabel="Simpan Program"
+                    cancelHref="/admin/programs"
+                />
             </form>
         </>
     );

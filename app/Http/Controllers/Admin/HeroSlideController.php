@@ -25,7 +25,6 @@ class HeroSlideController extends Controller
             'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
             'title' => ['nullable', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -33,7 +32,7 @@ class HeroSlideController extends Controller
             'image_path' => ImageUploader::store($request->file('image'), 'hero'),
             'title' => $validated['title'] ?? null,
             'subtitle' => $validated['subtitle'] ?? null,
-            'sort_order' => $validated['sort_order'] ?? 0,
+            'sort_order' => $this->nextSortOrder(HeroSlide::class),
             'is_active' => $request->boolean('is_active', true),
         ]);
 
@@ -48,14 +47,12 @@ class HeroSlideController extends Controller
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
             'title' => ['nullable', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
         $data = [
             'title' => $validated['title'] ?? null,
             'subtitle' => $validated['subtitle'] ?? null,
-            'sort_order' => $validated['sort_order'] ?? 0,
             'is_active' => $request->boolean('is_active'),
         ];
 

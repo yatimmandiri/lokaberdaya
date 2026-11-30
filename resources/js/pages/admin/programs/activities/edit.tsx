@@ -1,9 +1,12 @@
 import { type FormEvent } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
+import { ImageUploadField } from '@/components/admin/image-upload-field';
+import { StickySaveBar } from '@/components/admin/sticky-save-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { alertValidationErrors, confirmSave } from '@/lib/sweet-alert';
 import type { Program, ProgramActivity } from '@/types/content';
 
 type Props = {
@@ -23,26 +26,32 @@ export default function AdminProgramActivityEdit({ program, activity }: Props) {
         category: activity?.category ?? '',
         details: (activity?.detail_items ?? []).join('\n'),
         long_description: activity?.long_description ?? '',
-        sort_order: activity?.sort_order ?? 0,
         image: null as File | null,
     });
 
-    const submit = (event: FormEvent) => {
+    const submit = async (event: FormEvent) => {
         event.preventDefault();
+
+        if (!(await confirmSave())) {
+            return;
+        }
+
+        const options = {
+            forceFormData: true,
+            preserveScroll: true,
+            onError: alertValidationErrors,
+        };
 
         if (isEditing) {
             form.put(
                 `/admin/programs/${program.id}/activities/${activity.id}`,
-                { forceFormData: true, preserveScroll: true },
+                options,
             );
 
             return;
         }
 
-        form.post(`/admin/programs/${program.id}/activities`, {
-            forceFormData: true,
-            preserveScroll: true,
-        });
+        form.post(`/admin/programs/${program.id}/activities`, options);
     };
 
     return (
@@ -80,6 +89,15 @@ export default function AdminProgramActivityEdit({ program, activity }: Props) {
                 </div>
 
                 <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <div className="mb-4 border-b border-gray-100 pb-3">
+                        <h2 className="text-lg font-semibold text-gray-900">
+                            Detail Kegiatan
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-500">
+                            Lokasi, kategori, gambar, dan penjelasan kegiatan.
+                        </p>
+                    </div>
+
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div>
                             <Label className={labelClass}>Kota / Wilayah</Label>
@@ -113,47 +131,16 @@ export default function AdminProgramActivityEdit({ program, activity }: Props) {
                             </p>
                         </div>
 
-                        <div>
-                            <Label className={labelClass}>Urutan</Label>
-                            <Input
-                                type="number"
-                                value={form.data.sort_order}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'sort_order',
-                                        Number(event.target.value),
-                                    )
-                                }
-                                className="bg-white"
-                            />
-                        </div>
-
-                        <div>
-                            <Label className={labelClass}>
-                                Gambar Kegiatan
-                            </Label>
-                            {activity?.image_url && (
-                                <img
-                                    src={activity.image_url}
-                                    alt={activity.city}
-                                    className="mb-2 h-24 w-auto rounded border border-gray-200 object-cover"
-                                />
-                            )}
-                            <Input
-                                type="file"
-                                accept="image/*"
-                                onChange={(event) =>
-                                    form.setData(
-                                        'image',
-                                        event.target.files?.[0] ?? null,
-                                    )
-                                }
-                                className="bg-white"
-                            />
-                            <p className="mt-1 text-xs text-gray-500">
-                                Kosongkan jika tidak ingin mengubah gambar.
-                            </p>
-                        </div>
+                        <ImageUploadField
+                            id="image"
+                            label="Gambar Kegiatan"
+                            value={form.data.image}
+                            onChange={(file) => form.setData('image', file)}
+                            currentUrl={activity?.image_url}
+                            error={form.errors.image}
+                            help="Tampil di halaman detail program. Kosongkan jika tidak ingin mengubah gambar."
+                            full
+                        />
 
                         <div className="md:col-span-2">
                             <Label className={labelClass}>
@@ -192,11 +179,14 @@ export default function AdminProgramActivityEdit({ program, activity }: Props) {
                     </div>
                 </section>
 
-                <div className="flex justify-end">
-                    <Button type="submit" disabled={form.processing}>
-                        {isEditing ? 'Simpan Perubahan' : 'Simpan Kegiatan'}
-                    </Button>
-                </div>
+                <StickySaveBar
+                    isDirty={form.isDirty}
+                    processing={form.processing}
+                    submitLabel={
+                        isEditing ? 'Simpan Perubahan' : 'Simpan Kegiatan'
+                    }
+                    cancelHref={`/admin/programs/${program.id}/activities`}
+                />
             </form>
         </>
     );

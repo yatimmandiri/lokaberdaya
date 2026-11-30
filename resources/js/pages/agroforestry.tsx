@@ -13,6 +13,8 @@ import {
     Wallet,
     MapPin,
     TrendingUp,
+    ArrowUpRight,
+    ArrowRight,
 } from 'lucide-react';
 
 // --- HOOK: reveal on scroll ---
@@ -39,6 +41,17 @@ function useReveal(options = {}) {
     return [ref, visible] as const;
 }
 
+// --- HOOK: scroll position untuk parallax hero ---
+function useScrollY() {
+    const [y, setY] = useState(0);
+    useEffect(() => {
+        const on = () => setY(window.scrollY);
+        window.addEventListener('scroll', on, { passive: true });
+        return () => window.removeEventListener('scroll', on);
+    }, []);
+    return y;
+}
+
 const statIcons = {
     users: Users,
     building: Building2,
@@ -50,26 +63,50 @@ const statIcons = {
     'trending-up': TrendingUp,
 } as const;
 
+// --- KOMPONEN: teks judul masuk per kata ---
+function SplitWords({
+    text,
+    delay = 0,
+    className = '',
+}: {
+    text: string;
+    delay?: number;
+    className?: string;
+}) {
+    return (
+        <span className={className} aria-label={text}>
+            {text.split(' ').map((w, i) => (
+                <span
+                    key={i}
+                    className="inline-block overflow-hidden align-bottom"
+                >
+                    <span
+                        className="inline-block will-change-transform"
+                        style={{
+                            animation: `wordUp .9s cubic-bezier(.22,.61,.36,1) ${delay + i * 0.05}s both`,
+                        }}
+                    >
+                        {w}&nbsp;
+                    </span>
+                </span>
+            ))}
+        </span>
+    );
+}
+
 type Props = {
     program: Program;
 };
 
 export default function Agroforestry({ program }: Props) {
     // --- ANIMATION STATE & REFS ---
-    const [heroLoaded, setHeroLoaded] = useState(false);
     const [statsRef, statsVisible] = useReveal();
     const [headerRef, headerVisible] = useReveal();
     const [gridRef, gridVisible] = useReveal();
 
-    useEffect(() => {
-        const t = setTimeout(() => setHeroLoaded(true), 100);
-        return () => clearTimeout(t);
-    }, []);
-
-    const descriptionParagraphs = (program.hero_description ?? '')
-        .split(/\n{2,}/)
-        .map((paragraph) => paragraph.trim())
-        .filter(Boolean);
+    const scrollY = useScrollY();
+    const heroParallax = Math.min(scrollY * 0.2, 120);
+    const stats = program.stats ?? [];
 
     return (
         <div className="relative min-h-screen overflow-hidden bg-[#f7ffda] font-sans text-gray-800">
@@ -83,17 +120,15 @@ export default function Agroforestry({ program }: Props) {
                     from { opacity: 0; transform: translateY(40px); }
                     to { opacity: 1; transform: translateY(0); }
                 }
-                @keyframes slideInLeft {
-                    from { opacity: 0; transform: translateX(-60px); }
-                    to { opacity: 1; transform: translateX(0); }
+                @keyframes wordUp {
+                    from { transform: translateY(110%); }
+                    to { transform: translateY(0); }
                 }
-                @keyframes slideInRight {
-                    from { opacity: 0; transform: translateX(60px); }
-                    to { opacity: 1; transform: translateX(0); }
+                @keyframes drawLine {
+                    from { transform: scaleX(0); }
+                    to { transform: scaleX(1); }
                 }
                 .animate-fade-up { animation: fadeUp 0.8s cubic-bezier(.22,.61,.36,1) both; }
-                .animate-slide-left { animation: slideInLeft 1s cubic-bezier(.22,.61,.36,1) both; }
-                .animate-slide-right { animation: slideInRight 1s cubic-bezier(.22,.61,.36,1) both; }
                 .delay-100 { animation-delay: .1s; }
                 .delay-200 { animation-delay: .2s; }
                 .delay-300 { animation-delay: .3s; }
@@ -102,85 +137,138 @@ export default function Agroforestry({ program }: Props) {
             `}</style>
 
             {/* 1. NAVBAR */}
-            <Navbar />
+            <Navbar transparent />
 
-            {/* 2. HERO SECTION */}
-            <section className="relative bg-[#f7ffda] pt-32 pb-24 md:pt-40 md:pb-32">
-                <div className="relative z-10 container mx-auto flex flex-col-reverse items-center gap-12 px-6 md:flex-row md:px-12 lg:gap-20">
-                    {/* KIRI: Gambar Besar (Animasi Slide Right / Masuk dari Kanan) */}
-                    <div
-                        className={`relative w-full md:w-1/2 ${heroLoaded ? 'animate-slide-right' : 'opacity-0'}`}
-                    >
-                        <img
-                            src={
-                                program.hero_image_url ??
-                                '/images/agroforestry.webp'
-                            }
-                            alt={program.title}
-                            className="h-[400px] w-full rounded-3xl rounded-tr-[6rem] border-4 border-white object-cover shadow-lg md:h-[600px]"
-                        />
-                    </div>
+            {/* ============ HERO ============ */}
+            <section className="relative flex min-h-[75vh] w-full items-center overflow-hidden pt-32 pb-36 md:pt-40 md:pb-44">
+                {/* Background Image & Overlay */}
+                <div className="absolute inset-0">
+                    <img
+                        src={
+                            program.hero_image_url ??
+                            '/images/agroforestry.webp'
+                        }
+                        alt={program.title}
+                        className="absolute top-[-10%] h-[120%] w-full object-cover"
+                        style={{ transform: `translateY(${heroParallax}px)` }}
+                    />
+                    <div className="absolute inset-0 bg-black/50" />
+                </div>
 
-                    {/* KANAN: Teks Penjelasan (Animasi Slide Left / Masuk dari Kiri) */}
-                    <div
-                        className={`flex w-full flex-col justify-center md:w-1/2 ${heroLoaded ? 'animate-slide-left' : 'opacity-0'}`}
-                    >
-                        <h1 className="mb-8 text-3xl leading-tight font-bold text-gray-900 md:text-4xl lg:text-5xl">
-                            {program.page_title ?? program.title}
+                {/* Content */}
+                <div className="container relative z-10 mx-auto px-6 md:px-12">
+                    <div className="max-w-3xl">
+                        <div className="mb-4 flex items-center gap-3 text-[11px] font-bold tracking-[0.3em] text-white/90 uppercase">
+                            <span
+                                className="h-px w-8 origin-left bg-white/90"
+                                style={{
+                                    animation:
+                                        'drawLine 1s .1s cubic-bezier(.22,.61,.36,1) both',
+                                }}
+                            />
+                            Program
+                        </div>
+
+                        <h1 className="mb-6 text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.1] font-bold tracking-tight text-white">
+                            <SplitWords
+                                text={program.page_title ?? program.title}
+                            />
                         </h1>
 
-                        <div className="space-y-5 text-justify leading-relaxed text-gray-600 md:text-left">
-                            {descriptionParagraphs.map((paragraph, index) => (
-                                <p key={index}>{paragraph}</p>
-                            ))}
+                        {program.short_description && (
+                            <p
+                                className="mb-8 max-w-2xl text-base leading-relaxed text-white/90 md:text-lg"
+                                style={{ animation: 'fadeUp 1s .4s both' }}
+                            >
+                                {program.short_description}
+                            </p>
+                        )}
+
+                        <div
+                            className="flex flex-wrap items-center gap-4"
+                            style={{ animation: 'fadeUp 1s .6s both' }}
+                        >
+                            <a
+                                href="#kegiatan"
+                                className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-[#4b552a] transition hover:bg-gray-100"
+                            >
+                                Lihat Kegiatan
+                                <ArrowRight
+                                    size={16}
+                                    className="transition-transform group-hover:translate-x-1"
+                                />
+                            </a>
+                            <Link
+                                href="/kontak"
+                                className="group inline-flex items-center gap-2 text-sm font-semibold text-white transition hover:text-gray-200"
+                            >
+                                <span className="border-b border-white/50 pb-0.5 transition group-hover:border-white">
+                                    Dukung program ini
+                                </span>
+                                <ArrowUpRight
+                                    size={14}
+                                    className="transition-transform group-hover:rotate-45"
+                                />
+                            </Link>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* 3. STATS BAR (Animasi Fade Up) */}
-            {(program.stats ?? []).length > 0 && (
-                <div
-                    ref={statsRef}
-                    className="relative z-20 container mx-auto -mt-20 px-6 md:-mt-24 md:px-12"
-                >
+            {/* ============ STATS — Overlapping Card ============ */}
+            {stats.length > 0 && (
+                <div className="relative z-20 -mt-20 md:-mt-28">
                     <div
-                        className={`flex flex-col items-center justify-between gap-8 rounded-3xl border border-gray-100 bg-white p-8 shadow-xl md:flex-row md:p-10 ${statsVisible ? 'animate-fade-up delay-200' : 'opacity-0'}`}
+                        ref={statsRef}
+                        className="container mx-auto px-6 md:px-12"
                     >
-                        {(program.stats ?? []).map((stat, index) => {
-                            const Icon =
-                                statIcons[
-                                    stat.icon as keyof typeof statIcons
-                                ] ?? Users;
-
-                            return (
-                                <div key={stat.id} className="contents">
-                                    {index > 0 && (
-                                        <div className="hidden h-16 w-px bg-gray-200 md:block"></div>
-                                    )}
-
-                                    <div className="flex w-full items-start gap-4 md:w-1/3">
-                                        <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-[#fce4d1] text-[#d97736]">
-                                            <Icon size={32} />
+                        <div className="rounded-2xl border border-[#e5e8d8] bg-[#f4f6ef] p-6 shadow-[0_10px_40px_rgb(0,0,0,0.08)] md:rounded-[2rem] md:px-12 md:py-10">
+                            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:flex lg:flex-wrap lg:justify-around">
+                                {stats.map((stat, i) => {
+                                    const Icon =
+                                        statIcons[
+                                            stat.icon as keyof typeof statIcons
+                                        ] ?? Users;
+                                    return (
+                                        <div
+                                            key={stat.id}
+                                            className="flex items-center gap-5"
+                                            style={{
+                                                opacity: statsVisible ? 1 : 0,
+                                                transform: statsVisible
+                                                    ? 'none'
+                                                    : 'translateY(16px)',
+                                                transition: `opacity .6s ${i * 0.08}s ease, transform .6s ${i * 0.08}s ease`,
+                                            }}
+                                        >
+                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-[#4b552a] shadow-sm">
+                                                <Icon
+                                                    size={28}
+                                                    strokeWidth={1.5}
+                                                />
+                                            </div>
+                                            <div>
+                                                <div className="text-2xl font-bold text-gray-900 tabular-nums md:text-3xl">
+                                                    {stat.value}
+                                                </div>
+                                                <div className="mt-0.5 text-xs font-medium text-gray-600 md:text-sm">
+                                                    {stat.label}
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <h3 className="mb-1 text-xl font-bold text-gray-900 md:text-2xl">
-                                                {stat.value}
-                                            </h3>
-                                            <p className="text-sm leading-tight text-gray-500">
-                                                {stat.label}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                    );
+                                })}
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
 
             {/* 4. KEGIATAN KAMI SECTION */}
-            <section className="container mx-auto mt-12 px-6 py-24 md:px-12">
+            <section
+                id="kegiatan"
+                className="container mx-auto mt-12 px-6 py-24 md:px-12"
+            >
                 {/* Header dengan Animasi */}
                 <div ref={headerRef} className="mb-16 text-center">
                     <h2
@@ -240,6 +328,33 @@ export default function Agroforestry({ program }: Props) {
                             </div>
                         </div>
                     ))}
+                </div>
+            </section>
+
+            {/* ============ CTA ============ */}
+            <section className="bg-white py-16 md:py-20">
+                <div className="container mx-auto px-6 md:px-12">
+                    <div className="flex flex-col items-start justify-between gap-6 rounded-[1.75rem] bg-[#4b552a] px-8 py-10 text-white md:flex-row md:items-center md:px-12 md:py-12">
+                        <div>
+                            <h2 className="max-w-md text-2xl leading-tight font-bold md:text-3xl">
+                                Dukung program ini
+                            </h2>
+                            <p className="mt-2 max-w-md text-sm text-[#f7ffda]/70">
+                                Setiap kontribusi membantu memperluas dampak
+                                pemberdayaan.
+                            </p>
+                        </div>
+                        <Link
+                            href="/kontak"
+                            className="group inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f7ffda] px-6 py-3 text-sm font-bold text-[#4b552a] transition hover:bg-white"
+                        >
+                            Hubungi Kami
+                            <ArrowUpRight
+                                size={16}
+                                className="transition-transform group-hover:rotate-45"
+                            />
+                        </Link>
+                    </div>
                 </div>
             </section>
 

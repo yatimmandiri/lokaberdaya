@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import {
     type ColumnDef,
     flexRender,
@@ -14,6 +14,7 @@ import {
     ChevronRight,
     ChevronsUpDown,
     ChevronUp,
+    Inbox,
     Search,
     X,
 } from 'lucide-react';
@@ -29,11 +30,13 @@ type Props<T> = {
     };
     toolbar?: ReactNode;
     totalCount?: number;
-    emptyMessage?: string;
+    emptyMessage?: ReactNode;
     minWidthClass?: string;
     pageSizeOptions?: number[];
     initialPageSize?: number;
     renderExpandedRow?: (row: T, collapse: () => void) => ReactNode;
+    stickyHeader?: boolean;
+    stickyFirstColumn?: boolean;
 };
 
 function buildPageList(current: number, total: number): (number | '…')[] {
@@ -76,7 +79,10 @@ export function DataTable<T>({
     pageSizeOptions = [5, 10, 25, 50],
     initialPageSize = 10,
     renderExpandedRow,
+    stickyHeader = false,
+    stickyFirstColumn = false,
 }: Props<T>) {
+    const pageSizeId = useId();
     const [pageSizeValue, setPageSizeValue] = useState(String(initialPageSize));
 
     const table = useReactTable({
@@ -158,13 +164,14 @@ export function DataTable<T>({
 
                     <div className="flex shrink-0 items-center gap-2">
                         <label
-                            htmlFor="page-size"
+                            htmlFor={pageSizeId}
                             className="text-sm font-medium text-gray-600"
                         >
                             Tampilkan
                         </label>
                         <select
-                            id="page-size"
+                            id={pageSizeId}
+                            aria-label="Jumlah data per halaman"
                             value={pageSizeValue}
                             onChange={(event) =>
                                 changePageSize(event.target.value)
@@ -186,66 +193,90 @@ export function DataTable<T>({
 
                 {totalCount !== undefined && (
                     <p className="mt-3 text-xs text-gray-500">
-                        Menampilkan {data.length} dari {totalCount} data
+                        Total {totalCount} data
+                        {data.length !== totalCount &&
+                            ` · ${data.length} cocok dengan filter`}
                     </p>
                 )}
             </div>
 
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                <div className="overflow-x-auto">
+                <div
+                    className={
+                        stickyHeader
+                            ? 'max-h-[70vh] overflow-auto'
+                            : 'overflow-x-auto'
+                    }
+                >
                     <table
                         className={`w-full ${minWidthClass} text-left text-sm`}
                     >
                         <thead className="bg-gray-50/80 text-xs font-semibold tracking-wide text-gray-500 uppercase">
                             {table.getHeaderGroups().map((headerGroup) => (
                                 <tr key={headerGroup.id}>
-                                    {headerGroup.headers.map((header) => (
-                                        <th
-                                            key={header.id}
-                                            className={`px-4 py-3 ${
-                                                (
-                                                    header.column.columnDef
-                                                        .meta as
-                                                        | {
-                                                              className?: string;
-                                                          }
-                                                        | undefined
-                                                )?.className ?? ''
-                                            }`}
-                                        >
-                                            {header.isPlaceholder ? null : header.column.getCanSort() ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={header.column.getToggleSortingHandler()}
-                                                    className="inline-flex items-center gap-1 transition hover:text-[#4b552a]"
-                                                >
-                                                    {flexRender(
+                                    {headerGroup.headers.map(
+                                        (header, headerIndex) => (
+                                            <th
+                                                key={header.id}
+                                                className={`px-4 py-3 ${
+                                                    (
+                                                        header.column.columnDef
+                                                            .meta as
+                                                            | {
+                                                                  className?: string;
+                                                              }
+                                                            | undefined
+                                                    )?.className ?? ''
+                                                } ${
+                                                    stickyHeader
+                                                        ? 'sticky top-0 z-20 bg-gray-50/95 backdrop-blur-sm'
+                                                        : ''
+                                                } ${
+                                                    stickyFirstColumn &&
+                                                    headerIndex === 0
+                                                        ? `sticky left-0 ${
+                                                              stickyHeader
+                                                                  ? 'z-30'
+                                                                  : 'z-10'
+                                                          } bg-gray-50/95`
+                                                        : ''
+                                                }`}
+                                            >
+                                                {header.isPlaceholder ? null : header.column.getCanSort() ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={header.column.getToggleSortingHandler()}
+                                                        className="inline-flex items-center gap-1 transition hover:text-[#4b552a]"
+                                                    >
+                                                        {flexRender(
+                                                            header.column
+                                                                .columnDef
+                                                                .header,
+                                                            header.getContext(),
+                                                        )}
+                                                        {{
+                                                            asc: (
+                                                                <ChevronUp className="h-3.5 w-3.5" />
+                                                            ),
+                                                            desc: (
+                                                                <ChevronDown className="h-3.5 w-3.5" />
+                                                            ),
+                                                        }[
+                                                            header.column.getIsSorted() as string
+                                                        ] ?? (
+                                                            <ChevronsUpDown className="h-3.5 w-3.5 opacity-40" />
+                                                        )}
+                                                    </button>
+                                                ) : (
+                                                    flexRender(
                                                         header.column.columnDef
                                                             .header,
                                                         header.getContext(),
-                                                    )}
-                                                    {{
-                                                        asc: (
-                                                            <ChevronUp className="h-3.5 w-3.5" />
-                                                        ),
-                                                        desc: (
-                                                            <ChevronDown className="h-3.5 w-3.5" />
-                                                        ),
-                                                    }[
-                                                        header.column.getIsSorted() as string
-                                                    ] ?? (
-                                                        <ChevronsUpDown className="h-3.5 w-3.5 opacity-40" />
-                                                    )}
-                                                </button>
-                                            ) : (
-                                                flexRender(
-                                                    header.column.columnDef
-                                                        .header,
-                                                    header.getContext(),
-                                                )
-                                            )}
-                                        </th>
-                                    ))}
+                                                    )
+                                                )}
+                                            </th>
+                                        ),
+                                    )}
                                 </tr>
                             ))}
                         </thead>
@@ -256,9 +287,23 @@ export function DataTable<T>({
                                         colSpan={
                                             table.getAllLeafColumns().length
                                         }
-                                        className="px-4 py-12 text-center text-sm text-gray-500"
+                                        className="px-4 py-14 text-center"
                                     >
-                                        {emptyMessage}
+                                        <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
+                                            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+                                                <Inbox className="h-6 w-6" />
+                                            </span>
+                                            <div className="text-sm font-medium text-gray-700">
+                                                {emptyMessage}
+                                            </div>
+                                            {(totalCount ?? 0) > 0 && (
+                                                <p className="text-xs text-gray-500">
+                                                    Coba ubah pencarian atau
+                                                    filter untuk melihat data
+                                                    lain.
+                                                </p>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             ) : (
@@ -267,6 +312,7 @@ export function DataTable<T>({
                                         key={row.id}
                                         row={row}
                                         renderExpandedRow={renderExpandedRow}
+                                        stickyFirstColumn={stickyFirstColumn}
                                     />
                                 ))
                             )}
@@ -278,6 +324,10 @@ export function DataTable<T>({
                     <span>
                         Menampilkan {firstRow}–{lastRow} dari{' '}
                         {table.getFilteredRowModel().rows.length} data
+                        {totalCount !== undefined &&
+                            table.getFilteredRowModel().rows.length !==
+                                totalCount &&
+                            ` (total ${totalCount})`}
                     </span>
                     <div className="flex items-center gap-1">
                         <button
@@ -332,20 +382,22 @@ export function DataTable<T>({
 function FragmentRow<T>({
     row,
     renderExpandedRow,
+    stickyFirstColumn = false,
 }: {
     row: import('@tanstack/react-table').Row<T>;
     renderExpandedRow?: (row: T, collapse: () => void) => ReactNode;
+    stickyFirstColumn?: boolean;
 }) {
     return (
         <>
             <tr
-                className={
+                className={`group ${
                     row.getIsExpanded()
                         ? 'bg-[#fafcf5]'
                         : 'transition-colors hover:bg-[#fafcf5]'
-                }
+                }`}
             >
-                {row.getVisibleCells().map((cell) => (
+                {row.getVisibleCells().map((cell, cellIndex) => (
                     <td
                         key={cell.id}
                         className={`px-4 py-3 align-top ${
@@ -354,6 +406,14 @@ function FragmentRow<T>({
                                     | { className?: string }
                                     | undefined
                             )?.className ?? ''
+                        } ${
+                            stickyFirstColumn && cellIndex === 0
+                                ? `sticky left-0 z-10 ${
+                                      row.getIsExpanded()
+                                          ? 'bg-[#fafcf5]'
+                                          : 'bg-white group-hover:bg-[#fafcf5]'
+                                  }`
+                                : ''
                         }`}
                     >
                         {flexRender(

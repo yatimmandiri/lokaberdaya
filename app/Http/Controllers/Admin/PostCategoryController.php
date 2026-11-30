@@ -25,13 +25,12 @@ class PostCategoryController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('post_categories', 'slug')],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
         PostCategory::query()->create([
             'name' => $validated['name'],
             'slug' => Str::slug($validated['slug'] ?? $validated['name']),
-            'sort_order' => $validated['sort_order'] ?? 0,
+            'sort_order' => $this->nextSortOrder(PostCategory::class),
         ]);
 
         $this->flashSuccess('Kategori berhasil ditambahkan.');
@@ -44,13 +43,11 @@ class PostCategoryController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('post_categories', 'slug')->ignore($category)],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $category->update([
             'name' => $validated['name'],
             'slug' => Str::slug($validated['slug'] ?? $validated['name']),
-            'sort_order' => $validated['sort_order'] ?? 0,
         ]);
 
         $this->flashSuccess('Kategori berhasil diperbarui.');

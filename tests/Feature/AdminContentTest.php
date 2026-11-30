@@ -1,5 +1,6 @@
 <?php
 
+use App\Exports\UmkmBeneficiaryTemplateExport;
 use App\Models\ContactMessage;
 use App\Models\CoreValue;
 use App\Models\HeroSlide;
@@ -16,6 +17,8 @@ use Database\Seeders\ContentSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Maatwebsite\Excel\Excel as ExcelWriter;
+use Maatwebsite\Excel\Facades\Excel;
 
 beforeEach(function () {
     Storage::fake('public');
@@ -64,7 +67,26 @@ test('admin can create update and delete a hero slide', function () {
     $this->assertDatabaseMissing('hero_slides', ['id' => $slide->id]);
 });
 
-test('admin can update a program with its statistics', function () {
+test('sort order is assigned automatically and preserved on update', function () {
+    $nextOrder = (int) HeroSlide::query()->max('sort_order') + 1;
+
+    $this->post(route('admin.hero-slides.store'), [
+        'image' => UploadedFile::fake()->image('auto-order.jpg'),
+        'title' => 'Slide Otomatis',
+    ])->assertRedirect();
+
+    $slide = HeroSlide::query()->where('title', 'Slide Otomatis')->firstOrFail();
+
+    expect($slide->sort_order)->toBe($nextOrder);
+
+    $this->put(route('admin.hero-slides.update', $slide), [
+        'title' => 'Slide Otomatis Diubah',
+    ])->assertRedirect();
+
+    expect($slide->fresh()->sort_order)->toBe($nextOrder);
+});
+
+test('admin can update a program without manual statistics', function () {
     $program = Program::query()->firstOrFail();
 
     $this->put(route('admin.programs.update', $program), [
@@ -76,16 +98,13 @@ test('admin can update a program with its statistics', function () {
         'sort_order' => 1,
         'is_active' => true,
         'stats' => [
-            ['label' => 'Penerima', 'value' => '25', 'icon' => 'users', 'sort_order' => 0],
-            ['label' => 'Lahan', 'value' => '10 Ha', 'icon' => 'wheat', 'sort_order' => 1],
+            ['label' => 'Manual', 'value' => '999', 'icon' => 'users', 'sort_order' => 0],
         ],
     ])->assertRedirect();
 
-    $program->refresh();
+    expect($program->fresh()->title)->toBe('Program Diperbarui');
 
-    expect($program->title)->toBe('Program Diperbarui')
-        ->and($program->stats)->toHaveCount(2)
-        ->and($program->stats->first()->label)->toBe('Penerima');
+    $this->assertDatabaseCount('program_stats', 0);
 });
 
 test('admin can create update and delete a program activity', function () {
@@ -120,23 +139,58 @@ test('admin can create update and delete a program activity', function () {
 });
 
 test('admin can create update and delete an umkm region with images and beneficiaries', function () {
-    $this->post(route('admin.umkm.store'), [
+    $storeResponse = $this->post(route('admin.umkm.store'), [
         'city' => 'Kota UMKM',
         'description' => 'Deskripsi wilayah',
         'sort_order' => 2,
         'images' => [UploadedFile::fake()->image('one.jpg'), UploadedFile::fake()->image('two.jpg')],
         'beneficiaries' => [
-            ['name' => 'Budi', 'business' => 'Kopi'],
-            ['name' => 'Sari', 'business' => 'Batik'],
+            [
+                'name' => 'Budi',
+                'business' => 'Kopi',
+                'nik' => '1234567890123456',
+                'birth_place' => 'Surabaya',
+                'birth_date' => '1990-01-01',
+                'gender' => 'laki-laki',
+                'address' => 'Jl. Test No. 1',
+                'rt' => '001',
+                'rw' => '002',
+                'village' => 'Kelurahan A',
+                'district' => 'Kecamatan B',
+                'regency' => 'Surabaya',
+                'province' => 'Jawa Timur',
+                'postal_code' => '60111',
+                'economic_status' => 'menengah',
+            ],
+            ['name' => 'Sari', 'business' => 'Batik', 'economic_status' => 'tinggi'],
         ],
-    ])->assertRedirect(route('admin.umkm.index'));
+    ])->assertRedirect();
 
     $region = UmkmRegion::query()->where('city', 'Kota UMKM')->firstOrFail();
+
+    $storeResponse->assertRedirect(
+        route('admin.umkm.beneficiaries.index', $region),
+    );
 
     expect($region->images)->toHaveCount(2)
         ->and($region->beneficiaries)->toHaveCount(2);
 
-    $this->put(route('admin.umkm.update', $region), [
+    $budi = $region->beneficiaries->firstWhere('name', 'Budi');
+
+    expect($budi->nik)->toBe('1234567890123456')
+        ->and($budi->birth_date->format('Y-m-d'))->toBe('1990-01-01')
+        ->and($budi->gender)->toBe('laki-laki')
+        ->and($budi->address)->toBe('Jl. Test No. 1')
+        ->and($budi->rt)->toBe('001')
+        ->and($budi->rw)->toBe('002')
+        ->and($budi->village)->toBe('Kelurahan A')
+        ->and($budi->district)->toBe('Kecamatan B')
+        ->and($budi->regency)->toBe('Surabaya')
+        ->and($budi->province)->toBe('Jawa Timur')
+        ->and($budi->postal_code)->toBe('60111')
+        ->and($budi->economic_status)->toBe('menengah');
+
+    $updateResponse = $this->put(route('admin.umkm.update', $region), [
         'city' => 'Kota UMKM Baru',
         'description' => 'Deskripsi baru',
         'sort_order' => 3,
@@ -144,7 +198,11 @@ test('admin can create update and delete an umkm region with images and benefici
         'beneficiaries' => [
             ['name' => 'Andi', 'business' => 'Tenun'],
         ],
-    ])->assertRedirect(route('admin.umkm.index'));
+    ])->assertRedirect();
+
+    $updateResponse->assertRedirect(
+        route('admin.umkm.beneficiaries.index', $region),
+    );
 
     $region->refresh();
 
@@ -156,6 +214,132 @@ test('admin can create update and delete an umkm region with images and benefici
     $this->delete(route('admin.umkm.destroy', $region))->assertRedirect();
 
     $this->assertDatabaseMissing('umkm_regions', ['id' => $region->id]);
+});
+
+test('admin can view a read-only beneficiary table for a region', function () {
+    $region = UmkmRegion::query()->create([
+        'city' => 'Wilayah Tabel',
+        'sort_order' => 99,
+    ]);
+
+    $beneficiary = $region->beneficiaries()->create([
+        'name' => 'Penerima Tabel',
+        'business' => 'Kerajinan',
+        'nik' => '1111111111111111',
+        'birth_place' => 'Bandung',
+        'birth_date' => '1985-05-12',
+        'gender' => 'perempuan',
+        'address' => 'Jl. Contoh No. 5',
+        'rt' => '003',
+        'rw' => '004',
+        'village' => 'Kelurahan B',
+        'district' => 'Kecamatan C',
+        'regency' => 'Bandung',
+        'province' => 'Jawa Barat',
+        'postal_code' => '40111',
+        'economic_status' => 'rendah',
+    ]);
+
+    $this->get(route('admin.umkm.beneficiaries.index', $region))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/umkm/beneficiaries')
+            ->where('region.id', $region->id)
+            ->where('region.city', 'Wilayah Tabel')
+            ->where('beneficiaries.0.id', $beneficiary->id)
+            ->where('beneficiaries.0.nik', '1111111111111111')
+            ->where('beneficiaries.0.economic_status', 'rendah')
+        );
+});
+
+test('admin can import umkm beneficiaries from excel into the edit form', function () {
+    $region = UmkmRegion::query()->firstOrFail();
+    $originalCount = $region->beneficiaries()->count();
+
+    $csv = implode("\n", [
+        'NIK,Nama,Bidang Usaha,Status Ekonomi,Tempat Lahir,Tanggal Lahir,Jenis Kelamin,Alamat,RT,RW,Kelurahan,Kecamatan,Kota/Kabupaten,Provinsi,Kode Pos',
+        '1234567890123456,Sari Import,Kue Basah,menengah,Surabaya,01/01/1990,P,Jl. Test 1,001,002,Kelurahan A,Kecamatan B,Surabaya,Jawa Timur,60111',
+        '1234567890123457,Budi Import,Gorengan,rendah,Surabaya,1991-02-03,Laki-laki,Jl. Test 2,003,004,Kelurahan C,Kecamatan D,Surabaya,Jawa Timur,60112',
+    ]);
+
+    $response = $this->post(route('admin.umkm.beneficiaries.import', $region), [
+        'beneficiaries_file' => UploadedFile::fake()->createWithContent('penerima.csv', $csv),
+    ]);
+
+    $response->assertOk()->assertJsonCount(2, 'beneficiaries');
+
+    $first = $response->json('beneficiaries.0');
+
+    expect($first['name'])->toBe('Sari Import')
+        ->and($first['nik'])->toBe('1234567890123456')
+        ->and($first['birth_date'])->toBe('1990-01-01')
+        ->and($first['gender'])->toBe('perempuan')
+        ->and($first['economic_status'])->toBe('menengah')
+        ->and($first['regency'])->toBe('Surabaya')
+        ->and($response->json('beneficiaries.1.gender'))->toBe('laki-laki')
+        ->and($region->beneficiaries()->count())->toBe($originalCount);
+});
+
+test('admin can import umkm beneficiaries from an xlsx file', function () {
+    $region = UmkmRegion::query()->firstOrFail();
+
+    $xlsx = Excel::raw(new UmkmBeneficiaryTemplateExport, ExcelWriter::XLSX);
+
+    $response = $this->post(route('admin.umkm.beneficiaries.import', $region), [
+        'beneficiaries_file' => UploadedFile::fake()->createWithContent('penerima.xlsx', $xlsx),
+    ]);
+
+    $response->assertOk()->assertJsonCount(1, 'beneficiaries');
+
+    expect($response->json('beneficiaries.0.name'))->toBe('Nama Contoh')
+        ->and($response->json('beneficiaries.0.nik'))->toBe('1234567890123456')
+        ->and($response->json('beneficiaries.0.birth_date'))->toBe('1990-01-01')
+        ->and($response->json('beneficiaries.0.postal_code'))->toBe('60111');
+});
+
+test('admin sees row level errors when importing invalid umkm beneficiaries', function () {
+    $region = UmkmRegion::query()->firstOrFail();
+
+    $csv = implode("\n", [
+        'Nama,Bidang Usaha,NIK,Status Ekonomi,Jenis Kelamin',
+        ',Tanpa Nama,1234567890123456,rendah,L',
+        'Sari,Usaha,123,status salah,unknown',
+    ]);
+
+    $response = $this->post(route('admin.umkm.beneficiaries.import', $region), [
+        'beneficiaries_file' => UploadedFile::fake()->createWithContent('invalid.csv', $csv),
+    ]);
+
+    $response->assertOk()
+        ->assertJsonCount(2, 'errors')
+        ->assertJsonCount(0, 'beneficiaries');
+
+    expect($response->json('errors.0'))->toContain('Baris 2')
+        ->and($response->json('errors.1'))->toContain('Baris 3');
+});
+
+test('admin cannot import an empty excel file', function () {
+    $region = UmkmRegion::query()->firstOrFail();
+
+    $this->post(route('admin.umkm.beneficiaries.import', $region), [
+        'beneficiaries_file' => UploadedFile::fake()->createWithContent(
+            'kosong.csv',
+            'Nama,Bidang Usaha,NIK',
+        ),
+    ])->assertStatus(422)->assertJsonCount(0, 'beneficiaries');
+});
+
+test('admin can download the beneficiary import template', function () {
+    $response = $this->get(route('admin.umkm.beneficiaries.template'))->assertOk();
+
+    expect($response->headers->get('content-disposition'))
+        ->toContain('template-penerima-manfaat-umkm.xlsx');
+
+    $export = new UmkmBeneficiaryTemplateExport;
+
+    expect($export->headings()[0])->toBe('NIK')
+        ->and($export->headings()[3])->toBe('Status Ekonomi')
+        ->and($export->collection())->toHaveCount(1);
 });
 
 test('admin can create update and delete a blog post', function () {

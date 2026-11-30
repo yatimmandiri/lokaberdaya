@@ -31,11 +31,13 @@ class Program extends Model
         ];
     }
 
+    /** @return HasMany<ProgramStat, $this> */
     public function stats(): HasMany
     {
         return $this->hasMany(ProgramStat::class)->orderBy('sort_order');
     }
 
+    /** @return HasMany<ProgramActivity, $this> */
     public function activities(): HasMany
     {
         return $this->hasMany(ProgramActivity::class)->orderBy('sort_order');
