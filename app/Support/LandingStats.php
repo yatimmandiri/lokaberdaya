@@ -2,12 +2,14 @@
 
 namespace App\Support;
 
+use App\Models\Beneficiary;
 use App\Models\Program;
 
 class LandingStats
 {
     /**
-     * Quick stats for the landing page, calculated from current CMS data.
+     * Quick stats for the landing page, calculated from current CMS data
+     * and the beneficiaries table.
      *
      * @return array<int, array{value: string, label: string, icon: string}>
      */
@@ -18,12 +20,19 @@ class LandingStats
             ->with('activities')
             ->get();
 
-        $beneficiaries = $programs->sum(fn (Program $program): int => ProgramStats::beneficiaries($program));
-        $locations = $programs->sum(fn (Program $program): int => ProgramStats::locations($program));
+        // Combine beneficiary counts: CMS program data + dedicated beneficiaries table
+        $programBeneficiaries = $programs->sum(fn (Program $program): int => ProgramStats::beneficiaries($program));
+        $tableBeneficiaries = Beneficiary::count();
+        $totalBeneficiaries = $programBeneficiaries + $tableBeneficiaries;
+
+        // Locations: combine program locations + distinct titik_pemberdayaan
+        $programLocations = $programs->sum(fn (Program $program): int => ProgramStats::locations($program));
+        $tableLocations = Beneficiary::distinct('titik_pemberdayaan')->count('titik_pemberdayaan');
+        $totalLocations = $programLocations + $tableLocations;
 
         return [
             [
-                'value' => (string) $beneficiaries,
+                'value' => (string) $totalBeneficiaries,
                 'label' => 'Penerima Manfaat',
                 'icon' => 'users',
             ],
@@ -33,7 +42,7 @@ class LandingStats
                 'icon' => 'leaf',
             ],
             [
-                'value' => (string) $locations,
+                'value' => (string) $totalLocations,
                 'label' => 'Titik Pemberdayaan',
                 'icon' => 'building',
             ],

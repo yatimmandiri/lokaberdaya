@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AboutPageController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\BeneficiaryController;
 use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Admin\CoreValueController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -77,6 +78,12 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::resource('testimonials', TestimonialController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('partners', PartnerController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::resource('core-values', CoreValueController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::get('beneficiaries', [BeneficiaryController::class, 'index'])->name('beneficiaries.index');
+    Route::post('beneficiaries/import', [BeneficiaryController::class, 'import'])->name('beneficiaries.import');
+    Route::get('beneficiaries/export', [BeneficiaryController::class, 'export'])->name('beneficiaries.export');
+    Route::get('beneficiaries/template', [BeneficiaryController::class, 'downloadTemplate'])->name('beneficiaries.template');
+    Route::delete('beneficiaries/{beneficiary}', [BeneficiaryController::class, 'destroy'])->name('beneficiaries.destroy');
+
     Route::get('messages', [AdminContactMessageController::class, 'index'])->name('messages.index');
     Route::patch('messages/{message}/toggle-read', [AdminContactMessageController::class, 'toggleRead'])->name('messages.toggle-read');
     Route::delete('messages/{message}', [AdminContactMessageController::class, 'destroy'])->name('messages.destroy');

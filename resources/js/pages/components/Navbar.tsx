@@ -7,8 +7,10 @@ import { logout } from '@/routes';
 const links = [
     { label: 'Beranda', href: '/', match: '/' },
     { label: 'Tentang Kami', href: '/tentang', match: '/tentang' },
-    { label: 'Blog', href: '/blog', match: '/blog' },
 ];
+
+// Blog dipisah dari array links agar posisinya bisa diletakkan setelah Program
+const blogLink = { label: 'Blog', href: '/blog', match: '/blog' };
 
 const programs = [
     {
@@ -125,6 +127,7 @@ export default function Navbar({
                             </Link>
                         ))}
 
+                        {/* PROGRAM PEMBERDAYAAN (Dipindah ke sini) */}
                         <div
                             className="relative"
                             onMouseEnter={() => setIsProgramOpen(true)}
@@ -164,6 +167,18 @@ export default function Navbar({
                                 </div>
                             )}
                         </div>
+
+                        {/* BLOG (Dipindah ke sini) */}
+                        <Link
+                            href={blogLink.href}
+                            className={`transition hover:text-white ${
+                                isActive(blogLink.match)
+                                    ? 'border-b-2 border-white pb-1 font-bold text-white'
+                                    : ''
+                            }`}
+                        >
+                            {blogLink.label}
+                        </Link>
 
                         <Link
                             href="/kontak"
@@ -230,6 +245,7 @@ export default function Navbar({
                         </Link>
                     ))}
 
+                    {/* PROGRAM PEMBERDAYAAN MOBILE (Dipindah ke sini) */}
                     <div className="border-b border-white/10">
                         <button
                             onClick={() =>
@@ -270,6 +286,19 @@ export default function Navbar({
                             </div>
                         </div>
                     </div>
+
+                    {/* BLOG MOBILE (Dipindah ke sini) */}
+                    <Link
+                        href={blogLink.href}
+                        onClick={closeMobile}
+                        className={`border-b border-white/10 px-2 py-2.5 transition hover:text-white ${
+                            isActive(blogLink.match)
+                                ? 'bg-white/10 font-bold text-white'
+                                : ''
+                        }`}
+                    >
+                        {blogLink.label}
+                    </Link>
 
                     <Link
                         href="/kontak"
