@@ -46,7 +46,7 @@ const cards = [
         key: 'umkm_regions',
         label: 'Wilayah UMKM',
         icon: Building2,
-        href: '/admin/umkm',
+        href: '/admin/programs',
     },
     {
         key: 'posts',

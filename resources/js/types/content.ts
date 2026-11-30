@@ -53,6 +53,8 @@ export type Program = {
     stats_count?: number;
     activities?: ProgramActivity[];
     activities_count?: number;
+    beneficiaries_count?: number;
+    locations_count?: number;
 };
 
 export type UmkmRegionImage = {

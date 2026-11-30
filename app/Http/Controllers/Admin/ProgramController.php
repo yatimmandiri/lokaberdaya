@@ -23,10 +23,12 @@ class ProgramController extends Controller
                 ->withCount('activities')
                 ->orderBy('sort_order')
                 ->get()
-                ->map(fn (Program $program): Program => $program->setAttribute(
-                    'stats_count',
-                    count(ProgramStats::for($program)),
-                )),
+                ->map(function (Program $program): Program {
+                    $program->setAttribute('stats_count', count(ProgramStats::for($program)));
+                    $program->setAttribute('beneficiaries_count', ProgramStats::beneficiaries($program));
+
+                    return $program->setAttribute('locations_count', ProgramStats::locations($program));
+                }),
         ]);
     }
 

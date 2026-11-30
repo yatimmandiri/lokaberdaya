@@ -6,7 +6,6 @@ import {
     LayoutGrid,
     Leaf,
     Mail,
-    MapPin,
     MessageSquareQuote,
     Newspaper,
     FileText,
@@ -54,7 +53,6 @@ const blogNavItems: NavItem[] = [
 
 const programNavItems: NavItem[] = [
     { title: 'Program Pemberdayaan', href: '/admin/programs', icon: Sprout },
-    { title: 'Wilayah UMKM', href: '/admin/umkm', icon: MapPin },
 ];
 
 const contactNavItems: NavItem[] = [

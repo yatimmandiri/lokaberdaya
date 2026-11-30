@@ -15,6 +15,14 @@ abstract class Controller
         ]);
     }
 
+    protected function flashInfo(string $message): void
+    {
+        Inertia::flash('toast', [
+            'type' => 'info',
+            'message' => $message,
+        ]);
+    }
+
     /**
      * @param  class-string<Model>  $model
      */

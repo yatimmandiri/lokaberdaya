@@ -13,16 +13,24 @@ use Inertia\Response;
 
 class ProgramActivityController extends Controller
 {
-    public function index(Program $program): Response
+    public function index(Program $program): Response|RedirectResponse
     {
+        if ($redirect = $this->redirectUmkmProgram($program)) {
+            return $redirect;
+        }
+
         return Inertia::render('admin/programs/activities/index', [
             'program' => $program,
             'activities' => $program->activities()->get(),
         ]);
     }
 
-    public function create(Program $program): Response
+    public function create(Program $program): Response|RedirectResponse
     {
+        if ($redirect = $this->redirectUmkmProgram($program)) {
+            return $redirect;
+        }
+
         return Inertia::render('admin/programs/activities/edit', [
             'program' => $program,
             'activity' => null,
@@ -31,6 +39,10 @@ class ProgramActivityController extends Controller
 
     public function store(Request $request, Program $program): RedirectResponse
     {
+        if ($redirect = $this->redirectUmkmProgram($program)) {
+            return $redirect;
+        }
+
         $validated = $this->validateActivity($request);
 
         $program->activities()->create([
@@ -45,8 +57,12 @@ class ProgramActivityController extends Controller
         return to_route('admin.programs.activities.index', $program);
     }
 
-    public function edit(Program $program, ProgramActivity $activity): Response
+    public function edit(Program $program, ProgramActivity $activity): Response|RedirectResponse
     {
+        if ($redirect = $this->redirectUmkmProgram($program)) {
+            return $redirect;
+        }
+
         abort_unless($activity->program_id === $program->id, 404);
 
         return Inertia::render('admin/programs/activities/edit', [
@@ -57,6 +73,10 @@ class ProgramActivityController extends Controller
 
     public function update(Request $request, Program $program, ProgramActivity $activity): RedirectResponse
     {
+        if ($redirect = $this->redirectUmkmProgram($program)) {
+            return $redirect;
+        }
+
         abort_unless($activity->program_id === $program->id, 404);
 
         $validated = $this->validateActivity($request);
@@ -79,6 +99,10 @@ class ProgramActivityController extends Controller
 
     public function destroy(Program $program, ProgramActivity $activity): RedirectResponse
     {
+        if ($redirect = $this->redirectUmkmProgram($program)) {
+            return $redirect;
+        }
+
         abort_unless($activity->program_id === $program->id, 404);
 
         ImageUploader::delete($activity->image_path);
@@ -87,6 +111,17 @@ class ProgramActivityController extends Controller
         $this->flashSuccess('Kegiatan berhasil dihapus.');
 
         return back();
+    }
+
+    private function redirectUmkmProgram(Program $program): ?RedirectResponse
+    {
+        if ($program->slug !== 'umkm') {
+            return null;
+        }
+
+        $this->flashInfo('Program UMKM Bangkit tidak menggunakan kegiatan. Kelola penerima manfaat lewat Program Pemberdayaan → UMKM Bangkit → Kelola PM.');
+
+        return to_route('admin.umkm.index');
     }
 
     /**

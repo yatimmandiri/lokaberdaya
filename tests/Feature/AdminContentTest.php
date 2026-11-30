@@ -138,6 +138,21 @@ test('admin can create update and delete a program activity', function () {
     $this->assertDatabaseMissing('program_activities', ['id' => $activity->id]);
 });
 
+test('umkm program redirects activity management to beneficiary regions', function () {
+    $program = Program::query()->where('slug', 'umkm')->firstOrFail();
+
+    $this->get(route('admin.programs.activities.index', $program))
+        ->assertRedirect(route('admin.umkm.index'));
+    $this->get(route('admin.programs.activities.create', $program))
+        ->assertRedirect(route('admin.umkm.index'));
+
+    $this->post(route('admin.programs.activities.store', $program), [
+        'city' => 'Kota Yang Tidak Dipakai',
+    ])->assertRedirect(route('admin.umkm.index'));
+
+    $this->assertDatabaseMissing('program_activities', ['city' => 'Kota Yang Tidak Dipakai']);
+});
+
 test('admin can create update and delete an umkm region with images and beneficiaries', function () {
     $storeResponse = $this->post(route('admin.umkm.store'), [
         'city' => 'Kota UMKM',
