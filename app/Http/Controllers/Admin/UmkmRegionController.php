@@ -160,20 +160,17 @@ class UmkmRegionController extends Controller
             'remove_images.*' => ['integer'],
             'beneficiaries' => ['nullable', 'array'],
             'beneficiaries.*.name' => ['nullable', 'string', 'max:255'],
-            'beneficiaries.*.business' => ['nullable', 'string', 'max:255'],
+            'beneficiaries.*.program' => ['nullable', 'string', 'max:255'],
             'beneficiaries.*.nik' => ['nullable', 'string', 'max:16', 'regex:/^\d{16}$/'],
             'beneficiaries.*.birth_place' => ['nullable', 'string', 'max:255'],
             'beneficiaries.*.birth_date' => ['nullable', 'date'],
             'beneficiaries.*.gender' => ['nullable', Rule::in(UmkmBeneficiary::GENDERS)],
             'beneficiaries.*.address' => ['nullable', 'string', 'max:1000'],
-            'beneficiaries.*.rt' => ['nullable', 'string', 'max:10'],
-            'beneficiaries.*.rw' => ['nullable', 'string', 'max:10'],
-            'beneficiaries.*.village' => ['nullable', 'string', 'max:255'],
-            'beneficiaries.*.district' => ['nullable', 'string', 'max:255'],
             'beneficiaries.*.regency' => ['nullable', 'string', 'max:255'],
             'beneficiaries.*.province' => ['nullable', 'string', 'max:255'],
             'beneficiaries.*.postal_code' => ['nullable', 'string', 'max:10'],
-            'beneficiaries.*.economic_status' => ['nullable', Rule::in(UmkmBeneficiary::ECONOMIC_STATUSES)],
+            'beneficiaries.*.status' => ['nullable', Rule::in(UmkmBeneficiary::STATUSES)],
+            'beneficiaries.*.recipient_year' => ['nullable', 'integer', 'between:1900,2100'],
         ]);
     }
 
@@ -201,7 +198,7 @@ class UmkmRegionController extends Controller
     }
 
     /**
-     * @return array<string, string|null>|null
+     * @return array<string, string|int|null>|null
      */
     private function normalizeBeneficiary(mixed $beneficiary): ?array
     {
@@ -216,28 +213,26 @@ class UmkmRegionController extends Controller
         };
 
         $name = $value('name');
-        $business = $value('business');
+        $program = $value('program');
+        $recipientYear = $value('recipient_year');
 
-        if ($name === null || $business === null) {
+        if ($name === null || $program === null) {
             return null;
         }
 
         return [
             'name' => $name,
-            'business' => $business,
+            'program' => $program,
             'nik' => $value('nik'),
             'birth_place' => $value('birth_place'),
             'birth_date' => $value('birth_date'),
             'gender' => $value('gender'),
             'address' => $value('address'),
-            'rt' => $value('rt'),
-            'rw' => $value('rw'),
-            'village' => $value('village'),
-            'district' => $value('district'),
             'regency' => $value('regency'),
             'province' => $value('province'),
             'postal_code' => $value('postal_code'),
-            'economic_status' => $value('economic_status'),
+            'status' => $value('status'),
+            'recipient_year' => $recipientYear === null ? null : (int) $recipientYear,
         ];
     }
 }

@@ -120,18 +120,15 @@ export default function Agriculture({ program }: Props) {
             <Navbar transparent />
 
             {/* ============ HERO ============ */}
-            {/* FIX: Menghapus h-[60vh], menambah pt-32 (agar turun dari navbar) & pb-40 (agar tidak nabrak stat card) */}
             <section className="relative flex min-h-[75vh] w-full items-center overflow-hidden pt-32 pb-36 md:pt-40 md:pb-44">
                 {/* Background Image & Overlay */}
                 <div className="absolute inset-0">
                     <img
                         src={program.hero_image_url ?? '/images/agriculture.webp'}
                         alt={program.title}
-                        // FIX: h-[120%] top-[-10%] mencegah gambar bocor saat di-scroll (parallax)
                         className="absolute top-[-10%] h-[120%] w-full object-cover"
                         style={{ transform: `translateY(${heroParallax}px)` }}
                     />
-                    {/* Overlay gelap agar teks lebih terbaca */}
                     <div className="absolute inset-0 bg-black/50" />
                 </div>
 
@@ -197,13 +194,12 @@ export default function Agriculture({ program }: Props) {
 
             {/* ============ STATS — Overlapping Card ============ */}
             {stats.length > 0 && (
-                // FIX: Mengubah margin minus menjadi -mt-20 / -mt-28 untuk overlap yang pas
                 <div className="relative z-20 -mt-20 md:-mt-28">
                     <section
                         ref={statsRef}
                         className="container mx-auto px-6 md:px-12"
                     >
-                        <div className="rounded-2xl border border-[#e5e8d8] bg-[#f4f6ef] p-6 shadow-[0_10px_40px_rgb(0,0,0,0.08)] md:rounded-[2rem] md:px-12 md:py-10">
+                        <div className="rounded-2xl border border-[#e5e8d8] bg-white p-6 shadow-[0_20px_50px_-12px_rgba(75,85,42,0.15)] md:rounded-[2rem] md:px-12 md:py-10">
                             <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:flex lg:flex-wrap lg:justify-around">
                                 {stats.map((stat, i) => {
                                     const Icon =
@@ -222,7 +218,7 @@ export default function Agriculture({ program }: Props) {
                                                 transition: `opacity .6s ${i * 0.08}s ease, transform .6s ${i * 0.08}s ease`,
                                             }}
                                         >
-                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-[#4b552a] shadow-sm">
+                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#f7ffda] text-[#4b552a] shadow-sm">
                                                 <Icon
                                                     size={28}
                                                     strokeWidth={1.5}
@@ -245,12 +241,60 @@ export default function Agriculture({ program }: Props) {
                 </div>
             )}
 
+            {/* ============ HERO DESCRIPTION (MODERN EDITORIAL) ============ */}
+            {program.hero_description && (
+                <section className="relative z-10 bg-[#f7ffda] pt-16 pb-4 md:pt-24 md:pb-8">
+                    <div className="container mx-auto px-6 md:px-12">
+                        <div className="mx-auto max-w-6xl">
+                            <div className="relative grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-16">
+                                
+                                {/* Kiri: Judul & Label Modern */}
+                                <div className="lg:col-span-4">
+                                    <div className="sticky top-32">
+                                        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#4b552a]/20 bg-white px-4 py-1.5 shadow-sm">
+                                            <span className="h-2 w-2 rounded-full bg-[#9c8e4d] animate-pulse" />
+                                            <span className="text-[10px] font-bold tracking-[0.2em] text-[#4b552a] uppercase">
+                                                Tentang Program
+                                            </span>
+                                        </div>
+                                        <h2 className="text-3xl font-bold leading-[1.15] tracking-tight text-[#4b552a] md:text-[2.75rem]">
+                                            Mewujudkan <br className="hidden lg:block"/> Dampak <br className="hidden lg:block"/> Nyata.
+                                        </h2>
+                                    </div>
+                                </div>
+
+                                {/* Kanan: Teks Deskripsi */}
+                                <div className="lg:col-span-8">
+                                    <div className="relative pl-6 md:pl-10">
+                                        {/* Garis Aksen Vertikal */}
+                                        <div className="absolute top-0 bottom-0 left-0 w-px bg-gradient-to-b from-[#4b552a] via-[#4b552a]/40 to-transparent" />
+                                        
+                                        <div
+                                            className="
+                                                prose prose-lg max-w-none text-gray-700
+                                                [&_p]:mb-6 [&_p:last-child]:mb-0
+                                                [&_p]:leading-[1.85] [&_p]:font-normal
+                                                [&_strong]:font-bold [&_strong]:text-[#4b552a]
+                                            "
+                                            dangerouslySetInnerHTML={{
+                                                __html: program.hero_description,
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            )}
+
             {/* ============ KEGIATAN ============ */}
             {activities.length > 0 && (
                 <section
                     id="kegiatan"
                     ref={activitiesRef}
-                    className="bg-[#f7ffda] py-16 md:py-24"
+                    className="bg-[#f7ffda] pt-4 pb-16 md:pt-8 md:pb-24"
                 >
                     <div className="container mx-auto px-6 md:px-12">
                         <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
@@ -300,64 +344,71 @@ export default function Agriculture({ program }: Props) {
                                         }}
                                     >
                                         {/* Image */}
-                                        <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-gray-100">
+                                        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-gray-100">
                                             <img
                                                 src={
+                                                    item.list_image_url ??
                                                     item.image_url ??
                                                     '/images/agriculture.webp'
                                                 }
                                                 alt={`Kegiatan di ${item.city}`}
-                                                className="h-full w-full object-cover transition-transform duration-900 group-hover:scale-105"
+                                                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                                             />
                                             {/* Location badge */}
-                                            <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 backdrop-blur">
+                                            <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur">
                                                 <MapPin
-                                                    size={11}
+                                                    size={12}
                                                     className="text-[#4b552a]"
                                                 />
                                                 <span className="text-[10px] font-bold tracking-widest text-[#4b552a] uppercase">
-                                                    {item.city}
+                                                    {item.location || item.city}
                                                 </span>
                                             </div>
                                             {/* Hover arrow */}
-                                            <div className="absolute right-3 bottom-3 flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-white text-[#4b552a] opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-                                                <ArrowUpRight size={15} />
+                                            <div className="absolute right-3 bottom-3 flex h-10 w-10 translate-y-2 items-center justify-center rounded-full bg-[#f7ffda] text-[#4b552a] opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                                                <ArrowUpRight size={16} />
                                             </div>
                                         </div>
 
                                         {/* Content */}
-                                        <div className="mt-4 flex-1">
-                                            <h3 className="mb-2 text-lg font-bold text-gray-900 transition-colors group-hover:text-[#4b552a]">
+                                        <div className="mt-5 flex-1">
+                                            <h3 className="mb-2 text-xl font-bold text-gray-900 transition-colors group-hover:text-[#4b552a]">
                                                 {item.city}
                                             </h3>
-                                            <ul className="space-y-1.5">
-                                                {excerpt.map((d, j) => (
-                                                    <li
-                                                        key={j}
-                                                        className="flex gap-2 text-sm leading-relaxed text-gray-600"
-                                                    >
-                                                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#9c8e4d]" />
-                                                        <span className="line-clamp-1">
-                                                            {d}
-                                                        </span>
-                                                    </li>
-                                                ))}
-                                                {more > 0 && (
-                                                    <li className="pl-3 text-xs font-medium text-[#9c8e4d]">
-                                                        +{more} kegiatan lain
-                                                    </li>
-                                                )}
-                                            </ul>
+                                            {item.short_description ? (
+                                                <p className="text-sm leading-relaxed text-gray-600 line-clamp-3">
+                                                    {item.short_description}
+                                                </p>
+                                            ) : (
+                                                <ul className="space-y-2">
+                                                    {excerpt.map((d, j) => (
+                                                        <li
+                                                            key={j}
+                                                            className="flex gap-2.5 text-sm leading-relaxed text-gray-600"
+                                                        >
+                                                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#9c8e4d]" />
+                                                            <span className="line-clamp-1">
+                                                                {d}
+                                                            </span>
+                                                        </li>
+                                                    ))}
+                                                    {more > 0 && (
+                                                        <li className="pl-4 text-xs font-medium text-[#9c8e4d]">
+                                                            +{more} kegiatan lain
+                                                        </li>
+                                                    )}
+                                                </ul>
+                                            )}
                                         </div>
 
                                         {/* Read more */}
-                                        <div className="mt-3 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#4b552a] uppercase">
+                                        <div className="mt-4 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#4b552a] uppercase">
                                             <span className="relative">
                                                 Selengkapnya
                                                 <span className="absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-[#4b552a] transition-transform duration-300 group-hover:scale-x-100" />
                                             </span>
                                             <ArrowRight
-                                                size={12}
+                                                size={14}
                                                 className="transition-transform group-hover:translate-x-1"
                                             />
                                         </div>
@@ -370,25 +421,28 @@ export default function Agriculture({ program }: Props) {
             )}
 
             {/* ============ CTA ============ */}
-            <section className="bg-white py-16 md:py-20">
+            <section className="bg-[#f7ffda] pb-16 md:pb-24">
                 <div className="container mx-auto px-6 md:px-12">
-                    <div className="flex flex-col items-start justify-between gap-6 rounded-[1.75rem] bg-[#4b552a] px-8 py-10 text-white md:flex-row md:items-center md:px-12 md:py-12">
-                        <div>
-                            <h2 className="max-w-md text-2xl leading-tight font-bold md:text-3xl">
+                    <div className="relative overflow-hidden flex flex-col items-start justify-between gap-6 rounded-[2rem] bg-[#4b552a] px-8 py-12 text-white md:flex-row md:items-center md:px-14 md:py-16 shadow-2xl">
+                        {/* Ornamen CTA */}
+                        <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-white/5 blur-3xl pointer-events-none" />
+                        
+                        <div className="relative z-10">
+                            <h2 className="max-w-md text-3xl leading-tight font-bold md:text-4xl">
                                 Dukung program ini
                             </h2>
-                            <p className="mt-2 max-w-md text-sm text-[#f7ffda]/70">
+                            <p className="mt-3 max-w-md text-sm text-[#f7ffda]/80 md:text-base">
                                 Setiap kontribusi membantu memperluas dampak
                                 pemberdayaan.
                             </p>
                         </div>
                         <Link
                             href="/kontak"
-                            className="group inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f7ffda] px-6 py-3 text-sm font-bold text-[#4b552a] transition hover:bg-white"
+                            className="relative z-10 group inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f7ffda] px-8 py-4 text-sm font-bold text-[#4b552a] transition hover:bg-white hover:scale-105 hover:shadow-xl"
                         >
                             Hubungi Kami
                             <ArrowUpRight
-                                size={16}
+                                size={18}
                                 className="transition-transform group-hover:rotate-45"
                             />
                         </Link>

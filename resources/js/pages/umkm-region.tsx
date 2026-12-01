@@ -1,12 +1,25 @@
 import { Head, Link } from '@inertiajs/react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import type { Program, UmkmRegion } from '@/types/content';
+import type {
+    Program,
+    UmkmBeneficiary,
+    UmkmRegion,
+} from '@/types/content';
 import { ArrowLeft, MapPin, Users } from 'lucide-react';
+
+type PublicBeneficiary = Pick<
+    UmkmBeneficiary,
+    'id' | 'name' | 'program' | 'recipient_year'
+>;
+
+type PublicRegion = Omit<UmkmRegion, 'beneficiaries'> & {
+    beneficiaries: PublicBeneficiary[];
+};
 
 type Props = {
     program: Program;
-    region: UmkmRegion;
+    region: PublicRegion;
 };
 
 export default function UmkmRegionPage({ program, region }: Props) {
@@ -138,7 +151,7 @@ export default function UmkmRegionPage({ program, region }: Props) {
                                 {String(beneficiaries.length).padStart(2, '0')}
                             </div>
                             <div className="text-[10px] font-bold tracking-widest text-gray-400 uppercase">
-                                Pelaku Usaha
+                                Penerima
                             </div>
                         </div>
                     </div>
@@ -155,7 +168,10 @@ export default function UmkmRegionPage({ program, region }: Props) {
                                             Nama
                                         </th>
                                         <th className="border-b-2 border-gray-200 p-4 font-semibold">
-                                            Bidang Usaha
+                                            Bidang Program
+                                        </th>
+                                        <th className="border-b-2 border-gray-200 p-4 font-semibold">
+                                            Tahun Menerima
                                         </th>
                                     </tr>
                                 </thead>
@@ -172,14 +188,18 @@ export default function UmkmRegionPage({ program, region }: Props) {
                                                 {beneficiary.name}
                                             </td>
                                             <td className="border-b border-gray-100 p-4 text-gray-600">
-                                                {beneficiary.business}
+                                                {beneficiary.program}
+                                            </td>
+                                            <td className="border-b border-gray-100 p-4 text-gray-600">
+                                                {beneficiary.recipient_year ??
+                                                    '—'}
                                             </td>
                                         </tr>
                                     ))}
                                     {beneficiaries.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={3}
+                                                colSpan={4}
                                                 className="p-8 text-center text-sm text-gray-500"
                                             >
                                                 Data penerima manfaat belum

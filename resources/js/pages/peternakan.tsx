@@ -123,6 +123,7 @@ export default function Peternakan({ program }: Props) {
     );
 
     const cardDescription = (activity: ProgramActivity) =>
+        activity.short_description?.trim() ||
         (activity.long_description ?? '').split(/\n{2,}/)[0].trim();
 
     return (
@@ -315,6 +316,7 @@ export default function Peternakan({ program }: Props) {
                             <div className="h-56 w-full overflow-hidden">
                                 <img
                                     src={
+                                        item.list_image_url ??
                                         item.image_url ??
                                         '/images/peternakan.webp'
                                     }
@@ -323,9 +325,15 @@ export default function Peternakan({ program }: Props) {
                                 />
                             </div>
                             <div className="flex grow flex-col p-6">
-                                <h3 className="mb-3 text-xl font-bold text-gray-900">
+                                <h3 className="mb-1 text-xl font-bold text-gray-900">
                                     {item.city}
                                 </h3>
+                                {item.location && (
+                                    <p className="mb-3 flex items-center gap-1.5 text-xs text-gray-500">
+                                        <MapPin size={12} className="shrink-0 text-[#4b552a]" />
+                                        <span>{item.location}</span>
+                                    </p>
+                                )}
                                 <p className="mb-6 grow text-sm leading-relaxed text-gray-600">
                                     {cardDescription(item)}
                                 </p>
@@ -374,6 +382,7 @@ export default function Peternakan({ program }: Props) {
                             <div className="h-56 w-full overflow-hidden">
                                 <img
                                     src={
+                                        item.list_image_url ??
                                         item.image_url ??
                                         '/images/peternakan.webp'
                                     }
@@ -382,9 +391,15 @@ export default function Peternakan({ program }: Props) {
                                 />
                             </div>
                             <div className="flex grow flex-col p-6">
-                                <h3 className="mb-3 text-xl font-bold text-gray-900">
+                                <h3 className="mb-1 text-xl font-bold text-gray-900">
                                     {item.city}
                                 </h3>
+                                {item.location && (
+                                    <p className="mb-3 flex items-center gap-1.5 text-xs text-gray-500">
+                                        <MapPin size={12} className="shrink-0 text-[#4b552a]" />
+                                        <span>{item.location}</span>
+                                    </p>
+                                )}
                                 <p className="mb-6 grow text-sm leading-relaxed text-gray-600">
                                     {cardDescription(item)}
                                 </p>

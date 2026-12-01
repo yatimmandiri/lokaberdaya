@@ -26,6 +26,12 @@ export type ProgramStat = {
     sort_order: number;
 };
 
+export type ProgramActivityGalleryItem = {
+    image_path: string | null;
+    image_url: string | null;
+    caption: string | null;
+};
+
 export type ProgramActivity = {
     id: number;
     program_id: number;
@@ -42,6 +48,12 @@ export type ProgramActivity = {
     testimonial_image_path: string | null;
     testimonial_image_url: string | null;
     sort_order: number;
+
+    // Opsional: kompatibel dengan halaman yang masih membaca field ini lewat fallback.
+    location?: string | null;
+    short_description?: string | null;
+    list_image_url?: string | null;
+    gallery_items?: ProgramActivityGalleryItem[] | null;
 };
 
 export type Program = {
@@ -71,7 +83,7 @@ export type UmkmRegionImage = {
     sort_order: number;
 };
 
-export type EconomicStatus = 'rendah' | 'menengah' | 'tinggi';
+export type BeneficiaryStatus = 'yatim' | 'dhuafa';
 
 export type Gender = 'laki-laki' | 'perempuan';
 
@@ -79,20 +91,17 @@ export type UmkmBeneficiary = {
     id: number;
     umkm_region_id: number;
     name: string;
-    business: string;
+    program: string;
     nik: string | null;
     birth_place: string | null;
     birth_date: string | null;
     gender: Gender | null;
     address: string | null;
-    rt: string | null;
-    rw: string | null;
-    village: string | null;
-    district: string | null;
     regency: string | null;
     province: string | null;
     postal_code: string | null;
-    economic_status: EconomicStatus | null;
+    status: BeneficiaryStatus | null;
+    recipient_year: number | null;
     sort_order: number;
 };
 

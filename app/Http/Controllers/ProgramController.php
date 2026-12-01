@@ -35,7 +35,17 @@ class ProgramController extends Controller
         return Inertia::render('umkm', [
             'program' => $this->withStats($program),
             'regions' => UmkmRegion::query()
-                ->with(['images', 'beneficiaries'])
+                ->with([
+                    'images',
+                    'beneficiaries' => fn ($query) => $query->select([
+                        'id',
+                        'umkm_region_id',
+                        'name',
+                        'program',
+                        'recipient_year',
+                        'sort_order',
+                    ]),
+                ])
                 ->orderBy('sort_order')
                 ->get(),
         ]);
@@ -49,7 +59,17 @@ class ProgramController extends Controller
 
         if ($programModel->slug === 'umkm') {
             $region = UmkmRegion::query()
-                ->with(['images', 'beneficiaries'])
+                ->with([
+                    'images',
+                    'beneficiaries' => fn ($query) => $query->select([
+                        'id',
+                        'umkm_region_id',
+                        'name',
+                        'program',
+                        'recipient_year',
+                        'sort_order',
+                    ]),
+                ])
                 ->get()
                 ->first(fn (UmkmRegion $region) => Str::slug($region->city) === $city);
 

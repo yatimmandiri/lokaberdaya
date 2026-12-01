@@ -339,22 +339,24 @@ test('admin can create update and delete an umkm region with images and benefici
         'beneficiaries' => [
             [
                 'name' => 'Budi',
-                'business' => 'Kopi',
+                'program' => 'Pendampingan Kopi',
                 'nik' => '1234567890123456',
                 'birth_place' => 'Surabaya',
                 'birth_date' => '1990-01-01',
                 'gender' => 'laki-laki',
                 'address' => 'Jl. Test No. 1',
-                'rt' => '001',
-                'rw' => '002',
-                'village' => 'Kelurahan A',
-                'district' => 'Kecamatan B',
                 'regency' => 'Surabaya',
                 'province' => 'Jawa Timur',
                 'postal_code' => '60111',
-                'economic_status' => 'menengah',
+                'recipient_year' => 2025,
+                'status' => 'yatim',
             ],
-            ['name' => 'Sari', 'business' => 'Batik', 'economic_status' => 'tinggi'],
+            [
+                'name' => 'Sari',
+                'program' => 'Pendampingan Batik',
+                'status' => 'dhuafa',
+                'recipient_year' => 2026,
+            ],
         ],
     ])->assertRedirect();
 
@@ -373,14 +375,12 @@ test('admin can create update and delete an umkm region with images and benefici
         ->and($budi->birth_date->format('Y-m-d'))->toBe('1990-01-01')
         ->and($budi->gender)->toBe('laki-laki')
         ->and($budi->address)->toBe('Jl. Test No. 1')
-        ->and($budi->rt)->toBe('001')
-        ->and($budi->rw)->toBe('002')
-        ->and($budi->village)->toBe('Kelurahan A')
-        ->and($budi->district)->toBe('Kecamatan B')
         ->and($budi->regency)->toBe('Surabaya')
         ->and($budi->province)->toBe('Jawa Timur')
         ->and($budi->postal_code)->toBe('60111')
-        ->and($budi->economic_status)->toBe('menengah');
+        ->and($budi->program)->toBe('Pendampingan Kopi')
+        ->and($budi->status)->toBe('yatim')
+        ->and($budi->recipient_year)->toBe(2025);
 
     $updateResponse = $this->put(route('admin.umkm.update', $region), [
         'city' => 'Kota UMKM Baru',
@@ -388,7 +388,7 @@ test('admin can create update and delete an umkm region with images and benefici
         'sort_order' => 3,
         'remove_images' => [$region->images->first()->id],
         'beneficiaries' => [
-            ['name' => 'Andi', 'business' => 'Tenun'],
+            ['name' => 'Andi', 'program' => 'Pendampingan Tenun'],
         ],
     ])->assertRedirect();
 
@@ -416,20 +416,17 @@ test('admin can view a read-only beneficiary table for a region', function () {
 
     $beneficiary = $region->beneficiaries()->create([
         'name' => 'Penerima Tabel',
-        'business' => 'Kerajinan',
+        'program' => 'Pendampingan Kerajinan',
         'nik' => '1111111111111111',
         'birth_place' => 'Bandung',
         'birth_date' => '1985-05-12',
         'gender' => 'perempuan',
         'address' => 'Jl. Contoh No. 5',
-        'rt' => '003',
-        'rw' => '004',
-        'village' => 'Kelurahan B',
-        'district' => 'Kecamatan C',
         'regency' => 'Bandung',
         'province' => 'Jawa Barat',
         'postal_code' => '40111',
-        'economic_status' => 'rendah',
+        'status' => 'dhuafa',
+        'recipient_year' => 2024,
     ]);
 
     $this->get(route('admin.umkm.beneficiaries.index', $region))
@@ -440,7 +437,9 @@ test('admin can view a read-only beneficiary table for a region', function () {
             ->where('region.city', 'Wilayah Tabel')
             ->where('beneficiaries.0.id', $beneficiary->id)
             ->where('beneficiaries.0.nik', '1111111111111111')
-            ->where('beneficiaries.0.economic_status', 'rendah')
+            ->where('beneficiaries.0.program', 'Pendampingan Kerajinan')
+            ->where('beneficiaries.0.status', 'dhuafa')
+            ->where('beneficiaries.0.recipient_year', 2024)
         );
 });
 
@@ -449,9 +448,9 @@ test('admin can import umkm beneficiaries from excel into the edit form', functi
     $originalCount = $region->beneficiaries()->count();
 
     $csv = implode("\n", [
-        'NIK,Nama,Bidang Usaha,Status Ekonomi,Tempat Lahir,Tanggal Lahir,Jenis Kelamin,Alamat,RT,RW,Kelurahan,Kecamatan,Kota/Kabupaten,Provinsi,Kode Pos',
-        '1234567890123456,Sari Import,Kue Basah,menengah,Surabaya,01/01/1990,P,Jl. Test 1,001,002,Kelurahan A,Kecamatan B,Surabaya,Jawa Timur,60111',
-        '1234567890123457,Budi Import,Gorengan,rendah,Surabaya,1991-02-03,Laki-laki,Jl. Test 2,003,004,Kelurahan C,Kecamatan D,Surabaya,Jawa Timur,60112',
+        'NIK,Nama,Program,Bidang Program,Status,Tahun Penerima,Tempat Lahir,Tanggal Lahir,Jenis Kelamin,Alamat,Kabupaten/Kota,Provinsi,Kode Pos (Opsional)',
+        '1234567890123456,Sari Import,UMKM Bangkit,Pendampingan Kue,yatim,2025,Surabaya,01/01/1990,P,Jl. Test 1 RT 001/RW 002 Kelurahan A Kecamatan B,Surabaya,Jawa Timur,60111',
+        '1234567890123457,Budi Import,UMKM Bangkit,Pendampingan Gorengan,dhuafa,2024,Surabaya,1991-02-03,Laki-laki,Jl. Test 2 RT 003/RW 004 Kelurahan C Kecamatan D,Surabaya,Jawa Timur,60112',
     ]);
 
     $response = $this->post(route('admin.umkm.beneficiaries.import', $region), [
@@ -464,12 +463,67 @@ test('admin can import umkm beneficiaries from excel into the edit form', functi
 
     expect($first['name'])->toBe('Sari Import')
         ->and($first['nik'])->toBe('1234567890123456')
+        ->and($first['program'])->toBe('Pendampingan Kue')
         ->and($first['birth_date'])->toBe('1990-01-01')
         ->and($first['gender'])->toBe('perempuan')
-        ->and($first['economic_status'])->toBe('menengah')
+        ->and($first['status'])->toBe('yatim')
+        ->and($first['recipient_year'])->toBe('2025')
+        ->and($first['address'])->toContain('RT 001')
         ->and($first['regency'])->toBe('Surabaya')
+        ->and(array_key_exists('rt', $first))->toBeFalse()
+        ->and(array_key_exists('village', $first))->toBeFalse()
         ->and($response->json('beneficiaries.1.gender'))->toBe('laki-laki')
         ->and($region->beneficiaries()->count())->toBe($originalCount);
+});
+
+test('admin import reads bidang program status and kabupaten kota from the supplied format', function () {
+    $region = UmkmRegion::query()->firstOrFail();
+
+    $csv = implode("\n", [
+        'Program,Bidang Program,Nama,NIK,Tempat Lahir,Tanggal Lahir,Alamat,Kabupaten/Kota,Provinsi,Status (Yatim/Dhuafa),Tahun Menerima',
+        'UMKM Bangkit,Pentol Tahu,Nur Jannah,0000000000000000,Banyuwangi,12/12/1999,Dsn. Krajan RT/RW 01/01 Ds. Badean Kec. Blimbingsari,Banyuwangi,Jawa Timur,Dhuafa,2026',
+    ]);
+
+    $response = $this->post(route('admin.umkm.beneficiaries.import', $region), [
+        'beneficiaries_file' => UploadedFile::fake()->createWithContent('format-baru.csv', $csv),
+    ]);
+
+    $response->assertOk()->assertJsonCount(1, 'beneficiaries');
+
+    $first = $response->json('beneficiaries.0');
+
+    expect($first['name'])->toBe('Nur Jannah')
+        ->and($first['program'])->toBe('Pentol Tahu')
+        ->and($first['nik'])->toBe('0000000000000000')
+        ->and($first['birth_date'])->toBe('1999-12-12')
+        ->and($first['address'])->toContain('RT/RW 01/01')
+        ->and($first['regency'])->toBe('Banyuwangi')
+        ->and($first['province'])->toBe('Jawa Timur')
+        ->and($first['status'])->toBe('dhuafa')
+        ->and($first['recipient_year'])->toBe('2026');
+});
+
+test('admin import ignores removed legacy address columns', function () {
+    $region = UmkmRegion::query()->firstOrFail();
+
+    $csv = implode("\n", [
+        'Nama,Bidang Program,Alamat,RT,RW,Kelurahan,Kecamatan',
+        'Sari Legacy,Program Legacy,Jl. Lama,001,002,Kelurahan Lama,Kecamatan Lama',
+    ]);
+
+    $response = $this->post(route('admin.umkm.beneficiaries.import', $region), [
+        'beneficiaries_file' => UploadedFile::fake()->createWithContent('legacy.csv', $csv),
+    ]);
+
+    $response->assertOk()->assertJsonCount(1, 'beneficiaries');
+
+    $first = $response->json('beneficiaries.0');
+
+    expect($first['address'])->toBe('Jl. Lama')
+        ->and(array_key_exists('rt', $first))->toBeFalse()
+        ->and(array_key_exists('rw', $first))->toBeFalse()
+        ->and(array_key_exists('village', $first))->toBeFalse()
+        ->and(array_key_exists('district', $first))->toBeFalse();
 });
 
 test('admin can import umkm beneficiaries from an xlsx file', function () {
@@ -485,17 +539,23 @@ test('admin can import umkm beneficiaries from an xlsx file', function () {
 
     expect($response->json('beneficiaries.0.name'))->toBe('Nama Contoh')
         ->and($response->json('beneficiaries.0.nik'))->toBe('1234567890123456')
+        ->and($response->json('beneficiaries.0.program'))->toBe('Pendampingan UMKM')
+        ->and($response->json('beneficiaries.0.status'))->toBe('yatim')
+        ->and($response->json('beneficiaries.0.recipient_year'))->toBe('2026')
+        ->and($response->json('beneficiaries.0.address'))->toContain('RT 001')
         ->and($response->json('beneficiaries.0.birth_date'))->toBe('1990-01-01')
-        ->and($response->json('beneficiaries.0.postal_code'))->toBe('60111');
+        ->and($response->json('beneficiaries.0.postal_code'))->toBe('60111')
+        ->and($response->json('beneficiaries.0.regency'))->toBe('Surabaya')
+        ->and(array_key_exists('rt', $response->json('beneficiaries.0')))->toBeFalse();
 });
 
 test('admin sees row level errors when importing invalid umkm beneficiaries', function () {
     $region = UmkmRegion::query()->firstOrFail();
 
     $csv = implode("\n", [
-        'Nama,Bidang Usaha,NIK,Status Ekonomi,Jenis Kelamin',
-        ',Tanpa Nama,1234567890123456,rendah,L',
-        'Sari,Usaha,123,status salah,unknown',
+        'Nama,Bidang Program,NIK,Status,Jenis Kelamin',
+        ',Tanpa Nama,1234567890123456,yatim,L',
+        'Sari,Program,123,status salah,unknown',
     ]);
 
     $response = $this->post(route('admin.umkm.beneficiaries.import', $region), [
@@ -507,7 +567,8 @@ test('admin sees row level errors when importing invalid umkm beneficiaries', fu
         ->assertJsonCount(0, 'beneficiaries');
 
     expect($response->json('errors.0'))->toContain('Baris 2')
-        ->and($response->json('errors.1'))->toContain('Baris 3');
+        ->and($response->json('errors.1'))->toContain('Baris 3')
+        ->and($response->json('errors.1'))->toContain('Status harus Yatim atau Dhuafa');
 });
 
 test('admin cannot import an empty excel file', function () {
@@ -516,7 +577,7 @@ test('admin cannot import an empty excel file', function () {
     $this->post(route('admin.umkm.beneficiaries.import', $region), [
         'beneficiaries_file' => UploadedFile::fake()->createWithContent(
             'kosong.csv',
-            'Nama,Bidang Usaha,NIK',
+            'Nama,Bidang Program,NIK',
         ),
     ])->assertStatus(422)->assertJsonCount(0, 'beneficiaries');
 });
@@ -529,8 +590,16 @@ test('admin can download the beneficiary import template', function () {
 
     $export = new UmkmBeneficiaryTemplateExport;
 
-    expect($export->headings()[0])->toBe('NIK')
-        ->and($export->headings()[3])->toBe('Status Ekonomi')
+    expect($export->headings())->toHaveCount(12)
+        ->and($export->headings()[0])->toBe('NIK')
+        ->and($export->headings()[2])->toBe('Bidang Program')
+        ->and($export->headings()[3])->toBe('Status')
+        ->and($export->headings()[4])->toBe('Tahun Penerima')
+        ->and($export->headings()[8])->toBe('Alamat')
+        ->and($export->headings()[9])->toBe('Kabupaten/Kota')
+        ->and($export->headings()[10])->toBe('Provinsi')
+        ->and($export->headings()[11])->toBe('Kode Pos (Opsional)')
+        ->and($export->headings())->not->toContain('RT')
         ->and($export->collection())->toHaveCount(1);
 });
 

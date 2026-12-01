@@ -82,6 +82,35 @@ test('program stats are calculated from cms data', function () {
             ->where('program.stats.1.value', '13 Wilayah'));
 });
 
+test('public umkm region only exposes beneficiary name program and year', function () {
+    $this->seed(ContentSeeder::class);
+
+    $region = UmkmRegion::query()->firstOrFail();
+    $beneficiary = $region->beneficiaries()->firstOrFail();
+
+    $beneficiary->update([
+        'program' => 'Program Publik',
+        'recipient_year' => 2026,
+        'status' => 'yatim',
+        'nik' => '9999999999999999',
+        'address' => 'Jl. Rahasia No. 1',
+    ]);
+
+    $this->get(route('program.activity', [
+        'program' => 'umkm',
+        'city' => str()->slug($region->city),
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('umkm-region')
+            ->where('region.beneficiaries.0.name', 'Nur Jannah')
+            ->where('region.beneficiaries.0.program', 'Program Publik')
+            ->where('region.beneficiaries.0.recipient_year', 2026)
+            ->missing('region.beneficiaries.0.nik')
+            ->missing('region.beneficiaries.0.address')
+        );
+});
+
 test('program stats follow activity changes', function () {
     $this->seed(ContentSeeder::class);
 

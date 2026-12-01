@@ -17,25 +17,24 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
 {
     /**
      * Header aliases are matched against the slug of the Excel heading.
+     * RT/RW/Kelurahan/Kecamatan are no longer imported; write them in Alamat.
+     * Bidang Program is matched before Program when a file contains both.
      *
      * @var array<string, list<string>>
      */
     private const array HEADING_ALIASES = [
         'name' => ['name', 'nama', 'nama_lengkap', 'nama_sesuai_ktp', 'nama_penerima'],
-        'business' => ['business', 'bidang_usaha', 'jenis_usaha', 'usaha'],
+        'program' => ['bidang_program', 'program', 'bidang_usaha', 'jenis_usaha', 'usaha'],
         'nik' => ['nik', 'no_ktp', 'nomor_ktp', 'nomer_ktp'],
         'birth_place' => ['birth_place', 'tempat_lahir', 'kota_lahir'],
         'birth_date' => ['birth_date', 'tanggal_lahir', 'tgl_lahir'],
         'gender' => ['gender', 'jenis_kelamin', 'jk'],
         'address' => ['address', 'alamat', 'alamat_lengkap'],
-        'rt' => ['rt'],
-        'rw' => ['rw'],
-        'village' => ['village', 'kelurahan', 'desa', 'kelurahan_desa'],
-        'district' => ['district', 'kecamatan'],
-        'regency' => ['regency', 'kotakabupaten', 'kota_kabupaten', 'kota', 'kabupaten'],
+        'regency' => ['regency', 'kabupatenkota', 'kotakabupaten', 'kota_kabupaten', 'kabupaten_kota', 'kota', 'kabupaten'],
         'province' => ['province', 'provinsi'],
-        'postal_code' => ['postal_code', 'kode_pos'],
-        'economic_status' => ['economic_status', 'status_ekonomi', 'status'],
+        'postal_code' => ['postal_code', 'kode_pos', 'kode_pos_opsional'],
+        'recipient_year' => ['recipient_year', 'tahun_penerima', 'tahun_menerima', 'tahun'],
+        'status' => ['status', 'status_yatimdhuafa', 'status_penerima', 'status_ekonomi'],
     ];
 
     /**
@@ -76,20 +75,17 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
 
             $this->beneficiaries->push([
                 'name' => $values['name'],
-                'business' => $values['business'],
+                'program' => $values['program'],
                 'nik' => $values['nik'],
                 'birth_place' => $values['birth_place'],
                 'birth_date' => $values['birth_date'],
                 'gender' => $values['gender'],
                 'address' => $values['address'],
-                'rt' => $values['rt'],
-                'rw' => $values['rw'],
-                'village' => $values['village'],
-                'district' => $values['district'],
                 'regency' => $values['regency'],
                 'province' => $values['province'],
                 'postal_code' => $values['postal_code'],
-                'economic_status' => $values['economic_status'],
+                'recipient_year' => $values['recipient_year'],
+                'status' => $values['status'],
             ]);
         }
     }
@@ -135,8 +131,12 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
             return $this->normalizeGender($value);
         }
 
-        if ($field === 'economic_status') {
-            return $this->normalizeEconomicStatus($value);
+        if ($field === 'status') {
+            return $this->normalizeStatus($value);
+        }
+
+        if ($field === 'recipient_year') {
+            return $this->normalizeYear($value);
         }
 
         $text = $this->stringValue($value);
@@ -211,7 +211,7 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
         };
     }
 
-    private function normalizeEconomicStatus(mixed $value): ?string
+    private function normalizeStatus(mixed $value): ?string
     {
         $text = $this->stringValue($value);
 
@@ -222,11 +222,23 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
         $slug = Str::slug($text, '-');
 
         return match ($slug) {
-            'r', 'rendah' => UmkmBeneficiary::ECONOMIC_STATUSES[0],
-            'm', 'menengah' => UmkmBeneficiary::ECONOMIC_STATUSES[1],
-            't', 'tinggi' => UmkmBeneficiary::ECONOMIC_STATUSES[2],
+            'y', 'yatim' => UmkmBeneficiary::STATUSES[0],
+            'd', 'dhuafa' => UmkmBeneficiary::STATUSES[1],
             default => $slug,
         };
+    }
+
+    private function normalizeYear(mixed $value): ?string
+    {
+        $text = $this->stringValue($value);
+
+        if ($text === null) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $text) ?? '';
+
+        return $digits === '' ? $text : $digits;
     }
 
     private function stringValue(mixed $value): ?string
@@ -271,20 +283,17 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'business' => ['required', 'string', 'max:255'],
+            'program' => ['required', 'string', 'max:255'],
             'nik' => ['nullable', 'string', 'regex:/^\d{16}$/'],
             'birth_place' => ['nullable', 'string', 'max:255'],
             'birth_date' => ['nullable', 'date_format:Y-m-d'],
             'gender' => ['nullable', Rule::in(UmkmBeneficiary::GENDERS)],
             'address' => ['nullable', 'string', 'max:1000'],
-            'rt' => ['nullable', 'string', 'max:10'],
-            'rw' => ['nullable', 'string', 'max:10'],
-            'village' => ['nullable', 'string', 'max:255'],
-            'district' => ['nullable', 'string', 'max:255'],
             'regency' => ['nullable', 'string', 'max:255'],
             'province' => ['nullable', 'string', 'max:255'],
             'postal_code' => ['nullable', 'string', 'max:10'],
-            'economic_status' => ['nullable', Rule::in(UmkmBeneficiary::ECONOMIC_STATUSES)],
+            'recipient_year' => ['nullable', 'integer', 'between:1900,2100'],
+            'status' => ['nullable', Rule::in(UmkmBeneficiary::STATUSES)],
         ];
     }
 
@@ -295,7 +304,8 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
     {
         return [
             'nik.regex' => 'NIK harus 16 digit angka. Simpan kolom NIK sebagai teks di Excel.',
-            'economic_status.in' => 'Status ekonomi harus Rendah, Menengah, atau Tinggi.',
+            'status.in' => 'Status harus Yatim atau Dhuafa.',
+            'recipient_year.between' => 'Tahun penerima harus antara 1900 dan 2100.',
             'gender.in' => 'Jenis kelamin harus Laki-laki atau Perempuan.',
         ];
     }
@@ -307,20 +317,17 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
     {
         return [
             'name' => 'Nama',
-            'business' => 'Bidang usaha',
+            'program' => 'Bidang program',
             'nik' => 'NIK',
             'birth_place' => 'Tempat lahir',
             'birth_date' => 'Tanggal lahir',
             'gender' => 'Jenis kelamin',
             'address' => 'Alamat',
-            'rt' => 'RT',
-            'rw' => 'RW',
-            'village' => 'Kelurahan',
-            'district' => 'Kecamatan',
             'regency' => 'Kota/Kabupaten',
             'province' => 'Provinsi',
             'postal_code' => 'Kode pos',
-            'economic_status' => 'Status ekonomi',
+            'recipient_year' => 'Tahun penerima',
+            'status' => 'Status',
         ];
     }
 }

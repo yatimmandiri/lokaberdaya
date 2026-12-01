@@ -296,6 +296,7 @@ export default function Agroforestry({ program }: Props) {
                             <div className="h-56 w-full overflow-hidden">
                                 <img
                                     src={
+                                        item.list_image_url ??
                                         item.image_url ??
                                         '/images/agroforestry.webp'
                                     }
@@ -305,18 +306,28 @@ export default function Agroforestry({ program }: Props) {
                             </div>
 
                             <div className="flex flex-grow flex-col p-6">
-                                <h3 className="mb-3 text-xl font-bold text-gray-900">
+                                <h3 className="mb-1 text-xl font-bold text-gray-900">
                                     {item.city}
                                 </h3>
+                                {item.location && (
+                                    <p className="mb-3 flex items-center gap-1.5 text-xs text-gray-500">
+                                        <MapPin size={12} className="shrink-0 text-[#4b552a]" />
+                                        <span>{item.location}</span>
+                                    </p>
+                                )}
 
                                 <div className="mb-6 flex-grow text-sm leading-relaxed text-gray-600">
-                                    <ul className="list-disc space-y-2 pl-4 marker:text-[#4b552a]">
-                                        {(item.detail_items ?? []).map(
-                                            (desc, i) => (
-                                                <li key={i}>{desc}</li>
-                                            ),
-                                        )}
-                                    </ul>
+                                    {item.short_description ? (
+                                        <p>{item.short_description}</p>
+                                    ) : (
+                                        <ul className="list-disc space-y-2 pl-4 marker:text-[#4b552a]">
+                                            {(item.detail_items ?? []).map(
+                                                (desc, i) => (
+                                                    <li key={i}>{desc}</li>
+                                                ),
+                                            )}
+                                        </ul>
+                                    )}
                                 </div>
 
                                 <Link

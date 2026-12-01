@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { DataTable } from '@/components/admin/data-table';
 import { Button } from '@/components/ui/button';
 import type {
-    EconomicStatus,
+    BeneficiaryStatus,
     Gender,
     UmkmBeneficiary,
     UmkmRegion,
@@ -19,27 +19,21 @@ type Props = {
 type TextField =
     | 'nik'
     | 'name'
-    | 'business'
+    | 'program'
     | 'birth_place'
     | 'address'
-    | 'rt'
-    | 'rw'
-    | 'village'
-    | 'district'
     | 'regency'
     | 'province'
     | 'postal_code';
 
-const statusLabels: Record<EconomicStatus, string> = {
-    rendah: 'Rendah',
-    menengah: 'Menengah',
-    tinggi: 'Tinggi',
+const statusLabels: Record<BeneficiaryStatus, string> = {
+    yatim: 'Yatim',
+    dhuafa: 'Dhuafa',
 };
 
-const statusTone: Record<EconomicStatus, string> = {
-    rendah: 'bg-amber-50 text-amber-700',
-    menengah: 'bg-blue-50 text-blue-700',
-    tinggi: 'bg-emerald-50 text-emerald-700',
+const statusTone: Record<BeneficiaryStatus, string> = {
+    yatim: 'bg-amber-50 text-amber-700',
+    dhuafa: 'bg-emerald-50 text-emerald-700',
 };
 
 const genderLabels: Record<Gender, string> = {
@@ -50,16 +44,13 @@ const genderLabels: Record<Gender, string> = {
 const searchableFields: (keyof UmkmBeneficiary)[] = [
     'nik',
     'name',
-    'business',
-    'economic_status',
+    'program',
+    'status',
+    'recipient_year',
     'birth_place',
     'birth_date',
     'gender',
     'address',
-    'rt',
-    'rw',
-    'village',
-    'district',
     'regency',
     'province',
     'postal_code',
@@ -120,18 +111,20 @@ export default function AdminUmkmBeneficiaries({
     beneficiaries,
 }: Props) {
     const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState<'' | EconomicStatus>('');
+    const [statusFilter, setStatusFilter] = useState<'' | BeneficiaryStatus>(
+        '',
+    );
 
     const statusCounts = useMemo(
         () =>
-            (Object.keys(statusLabels) as EconomicStatus[]).reduce(
+            (Object.keys(statusLabels) as BeneficiaryStatus[]).reduce(
                 (counts, status) => ({
                     ...counts,
                     [status]: beneficiaries.filter(
-                        (beneficiary) => beneficiary.economic_status === status,
+                        (beneficiary) => beneficiary.status === status,
                     ).length,
                 }),
-                {} as Record<EconomicStatus, number>,
+                {} as Record<BeneficiaryStatus, number>,
             ),
         [beneficiaries],
     );
@@ -140,7 +133,7 @@ export default function AdminUmkmBeneficiaries({
         const query = search.trim().toLowerCase();
 
         return beneficiaries.filter((beneficiary) => {
-            if (statusFilter && beneficiary.economic_status !== statusFilter) {
+            if (statusFilter && beneficiary.status !== statusFilter) {
                 return false;
             }
 
@@ -150,9 +143,7 @@ export default function AdminUmkmBeneficiaries({
                 ...searchableFields.map((field) =>
                     String(beneficiary[field] ?? ''),
                 ),
-                beneficiary.economic_status
-                    ? statusLabels[beneficiary.economic_status]
-                    : '',
+                beneficiary.status ? statusLabels[beneficiary.status] : '',
                 beneficiary.gender ? genderLabels[beneficiary.gender] : '',
             ]
                 .join(' ')
@@ -176,14 +167,14 @@ export default function AdminUmkmBeneficiaries({
         },
         textColumn('nik', 'NIK', 'min-w-[170px]'),
         textColumn('name', 'Nama Sesuai KTP', 'min-w-[200px]'),
-        textColumn('business', 'Bidang Usaha', 'min-w-[160px]'),
+        textColumn('program', 'Bidang Program', 'min-w-[160px]'),
         {
-            id: 'economic_status',
-            accessorFn: (beneficiary) => beneficiary.economic_status ?? '',
-            header: 'Status Ekonomi',
-            meta: { className: 'min-w-[130px]' },
+            id: 'status',
+            accessorFn: (beneficiary) => beneficiary.status ?? '',
+            header: 'Status',
+            meta: { className: 'min-w-[120px]' },
             cell: ({ getValue }) => {
-                const status = getValue<EconomicStatus | ''>();
+                const status = getValue<BeneficiaryStatus | ''>();
 
                 if (!status) return <span className="text-gray-400">—</span>;
 
@@ -195,6 +186,20 @@ export default function AdminUmkmBeneficiaries({
                     </span>
                 );
             },
+        },
+        {
+            id: 'recipient_year',
+            accessorFn: (beneficiary) =>
+                beneficiary.recipient_year === null
+                    ? ''
+                    : String(beneficiary.recipient_year),
+            header: 'Tahun Penerima',
+            meta: { className: 'min-w-[140px]' },
+            cell: ({ getValue }) => (
+                <span className="whitespace-nowrap text-gray-700">
+                    {display(getValue<string>())}
+                </span>
+            ),
         },
         {
             id: 'birth',
@@ -234,12 +239,7 @@ export default function AdminUmkmBeneficiaries({
             meta: { className: 'min-w-[240px] max-w-[320px]' },
             cell: ({ row }) => {
                 const beneficiary = row.original;
-                const address = [
-                    beneficiary.address,
-                    beneficiary.village && `Kel. ${beneficiary.village}`,
-                    beneficiary.district && `Kec. ${beneficiary.district}`,
-                    beneficiary.regency,
-                ]
+                const address = [beneficiary.address, beneficiary.regency]
                     .filter(Boolean)
                     .join(', ');
 
@@ -301,7 +301,7 @@ export default function AdminUmkmBeneficiaries({
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2">
                             {(
-                                Object.keys(statusLabels) as EconomicStatus[]
+                                Object.keys(statusLabels) as BeneficiaryStatus[]
                             ).map((status) => (
                                 <span
                                     key={status}
@@ -326,7 +326,7 @@ export default function AdminUmkmBeneficiaries({
                     data={filtered}
                     getRowId={(beneficiary) => String(beneficiary.id)}
                     totalCount={beneficiaries.length}
-                    minWidthClass="min-w-[1180px]"
+                    minWidthClass="min-w-[1300px]"
                     stickyHeader
                     stickyFirstColumn
                     pageSizeOptions={[10, 25, 50, 100]}
@@ -355,23 +355,23 @@ export default function AdminUmkmBeneficiaries({
                         value: search,
                         onChange: setSearch,
                         placeholder:
-                            'Cari NIK, nama, usaha, alamat, atau status...',
+                            'Cari NIK, nama, program, alamat, status, atau tahun...',
                     }}
                     toolbar={
                         <>
                             <select
-                                aria-label="Filter status ekonomi"
+                                aria-label="Filter status penerima"
                                 value={statusFilter}
                                 onChange={(event) =>
                                     setStatusFilter(
                                         event.target.value as
                                             | ''
-                                            | EconomicStatus,
+                                            | BeneficiaryStatus,
                                     )
                                 }
                                 className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-700 transition outline-none hover:bg-gray-50 focus:border-[#4b552a] focus:ring-1 focus:ring-[#4b552a]"
                             >
-                                <option value="">Semua Status Ekonomi</option>
+                                <option value="">Semua Status</option>
                                 {Object.entries(statusLabels).map(
                                     ([value, label]) => (
                                         <option key={value} value={value}>
@@ -401,7 +401,7 @@ export default function AdminUmkmBeneficiaries({
                             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                                 <div>
                                     <p className="mb-3 border-b border-gray-200 pb-2 text-xs font-semibold tracking-wide text-[#4b552a] uppercase">
-                                        Identitas &amp; Usaha
+                                        Identitas &amp; Program
                                     </p>
                                     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
                                         <DetailItem
@@ -413,18 +413,28 @@ export default function AdminUmkmBeneficiaries({
                                             value={beneficiary.nik}
                                         />
                                         <DetailItem
-                                            label="Bidang Usaha"
-                                            value={beneficiary.business}
+                                            label="Bidang Program"
+                                            value={beneficiary.program}
                                         />
                                         <DetailItem
-                                            label="Status Ekonomi"
+                                            label="Status"
                                             value={
-                                                beneficiary.economic_status
+                                                beneficiary.status
                                                     ? statusLabels[
-                                                          beneficiary
-                                                              .economic_status
+                                                          beneficiary.status
                                                       ]
                                                     : null
+                                            }
+                                        />
+                                        <DetailItem
+                                            label="Tahun Penerima"
+                                            value={
+                                                beneficiary.recipient_year ===
+                                                null
+                                                    ? null
+                                                    : String(
+                                                          beneficiary.recipient_year,
+                                                      )
                                             }
                                         />
                                     </dl>
@@ -468,28 +478,7 @@ export default function AdminUmkmBeneficiaries({
                                             value={beneficiary.address}
                                         />
                                         <DetailItem
-                                            label="RT / RW"
-                                            value={
-                                                [
-                                                    beneficiary.rt &&
-                                                        `RT ${beneficiary.rt}`,
-                                                    beneficiary.rw &&
-                                                        `RW ${beneficiary.rw}`,
-                                                ]
-                                                    .filter(Boolean)
-                                                    .join(' / ') || null
-                                            }
-                                        />
-                                        <DetailItem
-                                            label="Kelurahan / Desa"
-                                            value={beneficiary.village}
-                                        />
-                                        <DetailItem
-                                            label="Kecamatan"
-                                            value={beneficiary.district}
-                                        />
-                                        <DetailItem
-                                            label="Kota / Kabupaten"
+                                            label="Kota/Kabupaten"
                                             value={beneficiary.regency}
                                         />
                                         <DetailItem
@@ -497,7 +486,7 @@ export default function AdminUmkmBeneficiaries({
                                             value={beneficiary.province}
                                         />
                                         <DetailItem
-                                            label="Kode Pos"
+                                            label="Kode Pos (Opsional)"
                                             value={beneficiary.postal_code}
                                         />
                                     </dl>

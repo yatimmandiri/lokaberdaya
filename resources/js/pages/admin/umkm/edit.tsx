@@ -32,7 +32,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { alertValidationErrors, confirmSave } from '@/lib/sweet-alert';
-import type { EconomicStatus, Gender, UmkmRegion } from '@/types/content';
+import type { BeneficiaryStatus, Gender, UmkmRegion } from '@/types/content';
 
 type Props = {
     region: UmkmRegion | null;
@@ -41,20 +41,17 @@ type Props = {
 type BeneficiaryInput = {
     key: string;
     name: string;
-    business: string;
+    program: string;
     nik: string;
     birth_place: string;
     birth_date: string;
     gender: '' | Gender;
     address: string;
-    rt: string;
-    rw: string;
-    village: string;
-    district: string;
     regency: string;
     province: string;
     postal_code: string;
-    economic_status: '' | EconomicStatus;
+    recipient_year: string;
+    status: '' | BeneficiaryStatus;
 };
 
 type ImportedBeneficiary = Partial<
@@ -67,10 +64,9 @@ type ImportResponse = {
     errors?: string[];
 };
 
-const economicStatuses: { value: EconomicStatus; label: string }[] = [
-    { value: 'rendah', label: 'Rendah' },
-    { value: 'menengah', label: 'Menengah' },
-    { value: 'tinggi', label: 'Tinggi' },
+const statuses: { value: BeneficiaryStatus; label: string }[] = [
+    { value: 'yatim', label: 'Yatim' },
+    { value: 'dhuafa', label: 'Dhuafa' },
 ];
 
 const genders: { value: Gender; label: string }[] = [
@@ -78,10 +74,9 @@ const genders: { value: Gender; label: string }[] = [
     { value: 'perempuan', label: 'Perempuan' },
 ];
 
-const statusTone: Record<EconomicStatus, string> = {
-    rendah: 'bg-amber-50 text-amber-700',
-    menengah: 'bg-blue-50 text-blue-700',
-    tinggi: 'bg-emerald-50 text-emerald-700',
+const statusTone: Record<BeneficiaryStatus, string> = {
+    yatim: 'bg-amber-50 text-amber-700',
+    dhuafa: 'bg-emerald-50 text-emerald-700',
 };
 
 const labelClass = 'mb-1.5 block';
@@ -93,8 +88,8 @@ const createKey = () =>
         ? crypto.randomUUID()
         : `beneficiary-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-const statusLabel = (value: EconomicStatus | '') =>
-    economicStatuses.find((status) => status.value === value)?.label;
+const statusLabel = (value: BeneficiaryStatus | '') =>
+    statuses.find((status) => status.value === value)?.label;
 
 const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,.avif';
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -129,20 +124,17 @@ function validImages(files: File[]): File[] {
 const emptyBeneficiary = (): BeneficiaryInput => ({
     key: createKey(),
     name: '',
-    business: '',
+    program: '',
     nik: '',
     birth_place: '',
     birth_date: '',
     gender: '',
     address: '',
-    rt: '',
-    rw: '',
-    village: '',
-    district: '',
     regency: '',
     province: '',
     postal_code: '',
-    economic_status: '',
+    recipient_year: '',
+    status: '',
 });
 
 const toBeneficiaryInput = (item: ImportedBeneficiary): BeneficiaryInput => {
@@ -152,21 +144,17 @@ const toBeneficiaryInput = (item: ImportedBeneficiary): BeneficiaryInput => {
     return {
         key: createKey(),
         name: text('name'),
-        business: text('business'),
+        program: text('program'),
         nik: text('nik'),
         birth_place: text('birth_place'),
         birth_date: text('birth_date'),
         gender: (text('gender') || '') as BeneficiaryInput['gender'],
         address: text('address'),
-        rt: text('rt'),
-        rw: text('rw'),
-        village: text('village'),
-        district: text('district'),
         regency: text('regency'),
         province: text('province'),
         postal_code: text('postal_code'),
-        economic_status: (text('economic_status') ||
-            '') as BeneficiaryInput['economic_status'],
+        recipient_year: text('recipient_year'),
+        status: (text('status') || '') as BeneficiaryInput['status'],
     };
 };
 
@@ -291,8 +279,11 @@ function BeneficiaryCard({
 
     const summary = [
         beneficiary.nik ? `NIK ${beneficiary.nik}` : '',
-        beneficiary.business,
-        beneficiary.village || beneficiary.address,
+        beneficiary.program,
+        beneficiary.recipient_year
+            ? `Tahun ${beneficiary.recipient_year}`
+            : '',
+        beneficiary.address,
     ]
         .filter(Boolean)
         .join(' • ');
@@ -344,11 +335,11 @@ function BeneficiaryCard({
                         </div>
                     ) : (
                         <div className="flex items-center gap-2">
-                            {beneficiary.economic_status ? (
+                            {beneficiary.status ? (
                                 <span
-                                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[beneficiary.economic_status]}`}
+                                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusTone[beneficiary.status]}`}
                                 >
-                                    {statusLabel(beneficiary.economic_status)}
+                                    {statusLabel(beneficiary.status)}
                                 </span>
                             ) : (
                                 <span className="text-xs text-gray-400">
@@ -372,7 +363,7 @@ function BeneficiaryCard({
                     <div className="space-y-5 border-t border-gray-100 p-4">
                         <div>
                             <p className="mb-3 text-xs font-semibold tracking-wide text-[#4b552a] uppercase">
-                                Identitas &amp; Usaha
+                                Identitas &amp; Program
                             </p>
                             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
                                 <InputField
@@ -385,13 +376,13 @@ function BeneficiaryCard({
                                     error={errorFor('name')}
                                 />
                                 <InputField
-                                    label="Bidang Usaha"
+                                    label="Bidang Program"
                                     className="md:col-span-6"
-                                    value={beneficiary.business}
+                                    value={beneficiary.program}
                                     onChange={(value) =>
-                                        onUpdate('business', value)
+                                        onUpdate('program', value)
                                     }
-                                    error={errorFor('business')}
+                                    error={errorFor('program')}
                                 />
                                 <InputField
                                     label="NIK (16 digit)"
@@ -403,18 +394,56 @@ function BeneficiaryCard({
                                     maxLength={16}
                                 />
                                 <SelectField
-                                    label="Status Ekonomi"
+                                    label="Status"
                                     className="md:col-span-4"
-                                    value={beneficiary.economic_status}
+                                    value={beneficiary.status}
                                     onChange={(value) =>
                                         onUpdate(
-                                            'economic_status',
-                                            value as BeneficiaryInput['economic_status'],
+                                            'status',
+                                            value as BeneficiaryInput['status'],
                                         )
                                     }
-                                    options={economicStatuses}
+                                    options={statuses}
                                     placeholder="Pilih status"
-                                    error={errorFor('economic_status')}
+                                    error={errorFor('status')}
+                                />
+                                <InputField
+                                    label="Tahun Penerima"
+                                    className="md:col-span-4"
+                                    value={beneficiary.recipient_year}
+                                    onChange={(value) =>
+                                        onUpdate('recipient_year', value)
+                                    }
+                                    error={errorFor('recipient_year')}
+                                    inputMode="numeric"
+                                    maxLength={4}
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <p className="mb-3 text-xs font-semibold tracking-wide text-[#4b552a] uppercase">
+                                Kelahiran
+                            </p>
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+                                <InputField
+                                    label="Tempat Lahir"
+                                    className="md:col-span-4"
+                                    value={beneficiary.birth_place}
+                                    onChange={(value) =>
+                                        onUpdate('birth_place', value)
+                                    }
+                                    error={errorFor('birth_place')}
+                                />
+                                <InputField
+                                    label="Tanggal Lahir"
+                                    className="md:col-span-4"
+                                    type="date"
+                                    value={beneficiary.birth_date}
+                                    onChange={(value) =>
+                                        onUpdate('birth_date', value)
+                                    }
+                                    error={errorFor('birth_date')}
                                 />
                                 <SelectField
                                     label="Jenis Kelamin"
@@ -435,33 +464,6 @@ function BeneficiaryCard({
 
                         <div>
                             <p className="mb-3 text-xs font-semibold tracking-wide text-[#4b552a] uppercase">
-                                Kelahiran
-                            </p>
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-                                <InputField
-                                    label="Tempat Lahir"
-                                    className="md:col-span-6"
-                                    value={beneficiary.birth_place}
-                                    onChange={(value) =>
-                                        onUpdate('birth_place', value)
-                                    }
-                                    error={errorFor('birth_place')}
-                                />
-                                <InputField
-                                    label="Tanggal Lahir"
-                                    className="md:col-span-6"
-                                    type="date"
-                                    value={beneficiary.birth_date}
-                                    onChange={(value) =>
-                                        onUpdate('birth_date', value)
-                                    }
-                                    error={errorFor('birth_date')}
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <p className="mb-3 text-xs font-semibold tracking-wide text-[#4b552a] uppercase">
                                 Alamat
                             </p>
                             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
@@ -475,39 +477,7 @@ function BeneficiaryCard({
                                     error={errorFor('address')}
                                 />
                                 <InputField
-                                    label="RT"
-                                    className="md:col-span-2"
-                                    value={beneficiary.rt}
-                                    onChange={(value) => onUpdate('rt', value)}
-                                    error={errorFor('rt')}
-                                />
-                                <InputField
-                                    label="RW"
-                                    className="md:col-span-2"
-                                    value={beneficiary.rw}
-                                    onChange={(value) => onUpdate('rw', value)}
-                                    error={errorFor('rw')}
-                                />
-                                <InputField
-                                    label="Kelurahan / Desa"
-                                    className="md:col-span-4"
-                                    value={beneficiary.village}
-                                    onChange={(value) =>
-                                        onUpdate('village', value)
-                                    }
-                                    error={errorFor('village')}
-                                />
-                                <InputField
-                                    label="Kecamatan"
-                                    className="md:col-span-4"
-                                    value={beneficiary.district}
-                                    onChange={(value) =>
-                                        onUpdate('district', value)
-                                    }
-                                    error={errorFor('district')}
-                                />
-                                <InputField
-                                    label="Kota / Kabupaten"
+                                    label="Kota/Kabupaten"
                                     className="md:col-span-4"
                                     value={beneficiary.regency}
                                     onChange={(value) =>
@@ -525,7 +495,7 @@ function BeneficiaryCard({
                                     error={errorFor('province')}
                                 />
                                 <InputField
-                                    label="Kode Pos"
+                                    label="Kode Pos (Opsional)"
                                     className="md:col-span-4"
                                     value={beneficiary.postal_code}
                                     onChange={(value) =>
@@ -550,20 +520,20 @@ export default function AdminUmkmEdit({ region }: Props) {
         (region?.beneficiaries ?? []).map<BeneficiaryInput>((beneficiary) => ({
             key: String(beneficiary.id),
             name: beneficiary.name,
-            business: beneficiary.business,
+            program: beneficiary.program,
             nik: beneficiary.nik ?? '',
             birth_place: beneficiary.birth_place ?? '',
             birth_date: beneficiary.birth_date ?? '',
             gender: beneficiary.gender ?? '',
             address: beneficiary.address ?? '',
-            rt: beneficiary.rt ?? '',
-            rw: beneficiary.rw ?? '',
-            village: beneficiary.village ?? '',
-            district: beneficiary.district ?? '',
             regency: beneficiary.regency ?? '',
             province: beneficiary.province ?? '',
             postal_code: beneficiary.postal_code ?? '',
-            economic_status: beneficiary.economic_status ?? '',
+            recipient_year:
+                beneficiary.recipient_year === null
+                    ? ''
+                    : String(beneficiary.recipient_year),
+            status: beneficiary.status ?? '',
         })),
     );
 
@@ -1115,8 +1085,11 @@ export default function AdminUmkmEdit({ region }: Props) {
                                 tersimpan setelah menekan{' '}
                                 <strong>Simpan Perubahan</strong>. Gunakan{' '}
                                 <strong>Template</strong> sebagai acuan kolom,
-                                hapus baris contoh sebelum mengimpor, dan simpan
-                                kolom NIK sebagai teks.
+                                hapus baris contoh sebelum mengimpor, simpan
+                                kolom NIK sebagai teks, isi Status dengan Yatim
+                                atau Dhuafa, Tahun Penerima dengan 4 digit
+                                angka, dan tulis RT/RW/Kelurahan/Kecamatan di
+                                dalam Alamat (bukan kolom tersendiri).
                             </p>
                         ) : (
                             <p>
