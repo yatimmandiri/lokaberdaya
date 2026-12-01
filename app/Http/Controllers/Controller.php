@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 abstract class Controller
@@ -21,6 +22,14 @@ abstract class Controller
             'type' => 'info',
             'message' => $message,
         ]);
+    }
+
+    /**
+     * Form admin menandai penghapusan gambar lewat field `remove_<nama>`.
+     */
+    protected function shouldRemoveImage(Request $request, string $field): bool
+    {
+        return $request->boolean("remove_{$field}");
     }
 
     /**

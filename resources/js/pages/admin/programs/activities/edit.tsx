@@ -1,11 +1,16 @@
-import { type FormEvent } from 'react';
+import { type FormEvent, type ReactNode } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { ImageUploadField } from '@/components/admin/image-upload-field';
 import { StickySaveBar } from '@/components/admin/sticky-save-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    activityDetailValue,
+    isActivitySummaryLine,
+    slugify,
+} from '@/lib/utils';
 import { alertValidationErrors, confirmSave } from '@/lib/sweet-alert';
 import type { Program, ProgramActivity } from '@/types/content';
 
@@ -14,19 +19,80 @@ type Props = {
     activity: ProgramActivity | null;
 };
 
+type FormSectionProps = {
+    title: string;
+    description: string;
+    children: ReactNode;
+};
+
 const labelClass = 'mb-1.5 block';
 const textareaClass =
     'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[#4b552a] focus:ring-2 focus:ring-[#4b552a]/30 focus:outline-none';
 
+const summaryFields = [
+    {
+        key: 'location',
+        label: 'Lokasi',
+        placeholder: 'Contoh: Desa Sukoanyar, Kabupaten Kediri',
+    },
+    {
+        key: 'start_program',
+        label: 'Start Program',
+        placeholder: 'Contoh: Sep 2024',
+    },
+    {
+        key: 'land_area',
+        label: 'Luasan Lahan',
+        placeholder: 'Contoh: 5 Ha',
+    },
+    {
+        key: 'total_harvest',
+        label: 'Total Hasil Panen',
+        placeholder: 'Contoh: 30 Ton Gabah',
+    },
+    {
+        key: 'beneficiaries',
+        label: 'Jumlah PM',
+        placeholder: 'Contoh: 13',
+    },
+] as const;
+
+function FormSection({ title, description, children }: FormSectionProps) {
+    return (
+        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="mb-5 border-b border-gray-100 pb-3">
+                <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+                <p className="mt-1 text-sm text-gray-500">{description}</p>
+            </div>
+            {children}
+        </section>
+    );
+}
+
 export default function AdminProgramActivityEdit({ program, activity }: Props) {
     const isEditing = activity !== null;
+    const details = activity?.detail_items ?? [];
 
     const form = useForm({
         city: activity?.city ?? '',
         category: activity?.category ?? '',
-        details: (activity?.detail_items ?? []).join('\n'),
+        location: activityDetailValue(details, 'Lokasi'),
+        start_program: activityDetailValue(details, 'Start Program'),
+        land_area: activityDetailValue(details, 'Luasan Lahan'),
+        total_harvest: activityDetailValue(details, 'Total Hasil Panen'),
+        beneficiaries: activityDetailValue(details, 'Jumlah PM'),
+        extra_details: details
+            .filter((line) => !isActivitySummaryLine(line))
+            .join('\n'),
         long_description: activity?.long_description ?? '',
+        intervention_title: activity?.intervention_title ?? '',
+        intervention_description: activity?.intervention_description ?? '',
+        testimonial_quote: activity?.testimonial_quote ?? '',
+        testimonial_author: activity?.testimonial_author ?? '',
         image: null as File | null,
+        remove_image: false,
+        testimonial_image: null as File | null,
+        remove_testimonial_image: false,
     });
 
     const submit = async (event: FormEvent) => {
@@ -83,21 +149,33 @@ export default function AdminProgramActivityEdit({ program, activity }: Props) {
                             Program {program.title}
                         </p>
                     </div>
-                    <Button type="submit" disabled={form.processing}>
-                        {isEditing ? 'Simpan Perubahan' : 'Simpan Kegiatan'}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {isEditing && (
+                            <a
+                                href={`/program/${program.slug}/${slugify(activity.city)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:border-[#4b552a] hover:text-[#4b552a]"
+                            >
+                                Lihat di Situs
+                                <ExternalLink className="h-4 w-4" />
+                            </a>
+                        )}
+                        <Button type="submit" disabled={form.processing}>
+                            {isEditing ? 'Simpan Perubahan' : 'Simpan Kegiatan'}
+                        </Button>
+                    </div>
                 </div>
 
-                <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                    <div className="mb-4 border-b border-gray-100 pb-3">
-                        <h2 className="text-lg font-semibold text-gray-900">
-                            Detail Kegiatan
-                        </h2>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Lokasi, kategori, gambar, dan penjelasan kegiatan.
-                        </p>
-                    </div>
+                <div className="rounded-xl border border-[#4b552a]/20 bg-[#4b552a]/5 px-5 py-4 text-sm text-[#4b552a]">
+                    Isi bagian di bawah sesuai tampilan halaman publik. Semua
+                    perubahan akan langsung terlihat setelah disimpan.
+                </div>
 
+                <FormSection
+                    title="Identitas Kegiatan"
+                    description="Judul, kategori, gambar utama, dan penjelasan yang tampil di bagian atas halaman."
+                >
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div>
                             <Label className={labelClass}>Kota / Wilayah</Label>
@@ -135,29 +213,22 @@ export default function AdminProgramActivityEdit({ program, activity }: Props) {
                             id="image"
                             label="Gambar Kegiatan"
                             value={form.data.image}
-                            onChange={(file) => form.setData('image', file)}
+                            onChange={(file) => {
+                                form.setData('image', file);
+
+                                if (file) {
+                                    form.setData('remove_image', false);
+                                }
+                            }}
                             currentUrl={activity?.image_url}
                             error={form.errors.image}
-                            help="Tampil di halaman detail program. Kosongkan jika tidak ingin mengubah gambar."
+                            help="Tampil di bagian atas halaman detail. Klik Hapus untuk menghapus gambar, atau pilih file baru untuk menggantinya."
                             full
+                            removing={form.data.remove_image}
+                            onRemove={(value) =>
+                                form.setData('remove_image', value)
+                            }
                         />
-
-                        <div className="md:col-span-2">
-                            <Label className={labelClass}>
-                                Poin Detail (satu poin per baris)
-                            </Label>
-                            <textarea
-                                value={form.data.details}
-                                onChange={(event) =>
-                                    form.setData('details', event.target.value)
-                                }
-                                rows={5}
-                                className={textareaClass}
-                                placeholder={
-                                    'Lokasi: Desa ...\nLuasan Lahan: 5 Ha\nJumlah PM: 13'
-                                }
-                            />
-                        </div>
 
                         <div className="md:col-span-2">
                             <Label className={labelClass}>
@@ -173,11 +244,172 @@ export default function AdminProgramActivityEdit({ program, activity }: Props) {
                                 }
                                 rows={10}
                                 className={textareaClass}
-                                placeholder="Pisahkan paragraf dengan baris kosong."
+                                placeholder="Tulis penjelasan program. Pisahkan paragraf dengan baris kosong."
+                            />
+                            <p className="mt-1 text-xs text-gray-500">
+                                Setiap baris kosong memisahkan paragraf di
+                                halaman publik.
+                            </p>
+                        </div>
+                    </div>
+                </FormSection>
+
+                <FormSection
+                    title="Ringkasan Program"
+                    description="Nilai di sini tampil di panel Ringkasan Program dan ikut dihitung pada statistik program."
+                >
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {summaryFields.map((field) => (
+                            <div key={field.key}>
+                                <Label className={labelClass}>
+                                    {field.label}
+                                </Label>
+                                <Input
+                                    value={form.data[field.key]}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            field.key,
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder={field.placeholder}
+                                    className="bg-white"
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </FormSection>
+
+                <FormSection
+                    title="Detail Tambahan"
+                    description="Poin lain di luar ringkasan yang ingin ditampilkan pada halaman program."
+                >
+                    <Label className={labelClass}>
+                        Poin Detail (satu poin per baris)
+                    </Label>
+                    <textarea
+                        value={form.data.extra_details}
+                        onChange={(event) =>
+                            form.setData('extra_details', event.target.value)
+                        }
+                        rows={5}
+                        className={textareaClass}
+                        placeholder={
+                            'Contoh: Mitra pelaksana: Kelompok Tani Mandiri'
+                        }
+                    />
+                    <p className="mt-1 text-xs text-gray-500">
+                        Baris dengan label ringkasan (misalnya “Lokasi:” atau
+                        “Jumlah PM:”) akan diabaikan. Gunakan kolom Ringkasan
+                        Program untuk mengubahnya.
+                    </p>
+                </FormSection>
+
+                <FormSection
+                    title="Intervensi"
+                    description="Bagian intervensi yang tampil setelah penjelasan lengkap. Kosongkan jika tidak ingin ditampilkan."
+                >
+                    <div className="space-y-4">
+                        <div>
+                            <Label className={labelClass}>
+                                Judul Intervensi
+                            </Label>
+                            <Input
+                                value={form.data.intervention_title}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'intervention_title',
+                                        event.target.value,
+                                    )
+                                }
+                                placeholder="Contoh: Intervensi Indonesia Berdaya"
+                                className="bg-white"
+                            />
+                        </div>
+
+                        <div>
+                            <Label className={labelClass}>
+                                Penjelasan Intervensi
+                            </Label>
+                            <textarea
+                                value={form.data.intervention_description}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'intervention_description',
+                                        event.target.value,
+                                    )
+                                }
+                                rows={6}
+                                className={textareaClass}
+                                placeholder="Jelaskan skema intervensi dan dampaknya bagi penerima manfaat."
                             />
                         </div>
                     </div>
-                </section>
+                </FormSection>
+
+                <FormSection
+                    title="Testimoni"
+                    description="Kutipan penerima manfaat beserta foto. Kosongkan jika tidak ingin ditampilkan."
+                >
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="md:col-span-2">
+                            <Label className={labelClass}>Isi Testimoni</Label>
+                            <textarea
+                                value={form.data.testimonial_quote}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'testimonial_quote',
+                                        event.target.value,
+                                    )
+                                }
+                                rows={4}
+                                className={textareaClass}
+                                placeholder="Tulis kutipan dari penerima manfaat."
+                            />
+                        </div>
+
+                        <div>
+                            <Label className={labelClass}>
+                                Nama Penerima Manfaat
+                            </Label>
+                            <Input
+                                value={form.data.testimonial_author}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'testimonial_author',
+                                        event.target.value,
+                                    )
+                                }
+                                placeholder="Contoh: Budi Santoso"
+                                className="bg-white"
+                            />
+                        </div>
+
+                        <ImageUploadField
+                            id="testimonial_image"
+                            label="Foto Penerima Manfaat"
+                            value={form.data.testimonial_image}
+                            onChange={(file) => {
+                                form.setData('testimonial_image', file);
+
+                                if (file) {
+                                    form.setData(
+                                        'remove_testimonial_image',
+                                        false,
+                                    );
+                                }
+                            }}
+                            currentUrl={activity?.testimonial_image_url}
+                            error={form.errors.testimonial_image}
+                            help="Tampil di bagian testimoni. Klik Hapus untuk menghapus foto, atau pilih file baru untuk menggantinya."
+                            variant="avatar"
+                            removing={form.data.remove_testimonial_image}
+                            onRemove={(value) =>
+                                form.setData('remove_testimonial_image', value)
+                            }
+                        />
+                    </div>
+                </FormSection>
 
                 <StickySaveBar
                     isDirty={form.isDirty}

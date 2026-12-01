@@ -14,13 +14,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'image_path',
     'detail_items',
     'long_description',
+    'intervention_title',
+    'intervention_description',
+    'testimonial_quote',
+    'testimonial_author',
+    'testimonial_image_path',
     'sort_order',
 ])]
 class ProgramActivity extends Model
 {
     use ResolvesImageUrls;
 
-    protected $appends = ['image_url'];
+    protected $appends = ['image_url', 'testimonial_image_url'];
 
     protected function casts(): array
     {
@@ -38,5 +43,10 @@ class ProgramActivity extends Model
     public function getImageUrlAttribute(): ?string
     {
         return $this->resolveImageUrl($this->image_path);
+    }
+
+    public function getTestimonialImageUrlAttribute(): ?string
+    {
+        return $this->resolveImageUrl($this->testimonial_image_path);
     }
 }

@@ -123,6 +123,11 @@ Lebih dari sekadar peningkatan produksi, program ini juga memberikan dampak terh
 
 Ke depan, inisiatif seperti ini diharapkan dapat terus dikembangkan dan direplikasi di berbagai wilayah lainnya. Pendekatan berbasis potensi lokal dan pemberdayaan komunitas menjadi kunci dalam menciptakan sistem pertanian yang tidak hanya produktif, tetapi juga berkelanjutan serta mampu menjawab tantangan ketahanan pangan di masa depan.
 TEXT,
+                'intervention_title' => 'Intervensi Indonesia Berdaya',
+                'intervention_description' => 'Skema intervensi program ini terdiri dari pendampingan teknis budidaya, dukungan permodalan, penguatan kelembagaan kelompok tani, serta pembukaan akses pasar yang lebih adil. Keempat aspek tersebut dijalankan secara terpadu agar petani tidak hanya meningkatkan produktivitas, tetapi juga memiliki posisi tawar yang lebih kuat.',
+                'testimonial_quote' => 'Alhamdulillah, sejak mengikuti program ini kami mendapat pendampingan dan modal usaha tani. Hasil panen meningkat dan kami tidak lagi bergantung pada tengkulak.',
+                'testimonial_author' => 'Sukarni, Petani Penerima Manfaat',
+                'testimonial_image_path' => '/images/halamanumkm/masruroh.webp',
                 'image_path' => 'https://images.unsplash.com/photo-1592982537447-6f29922e2f5b?q=80&w=800&auto=format&fit=crop',
             ],
             [

@@ -33,6 +33,7 @@ export default function AdminProgramEdit({
         hero_description: program.hero_description ?? '',
         is_active: program.is_active,
         hero_image: null as File | null,
+        remove_hero_image: false,
         peternakan_fattening_description:
             peternakanSettings?.peternakan_fattening_description ?? '',
         peternakan_breeding_description:
@@ -173,13 +174,21 @@ export default function AdminProgramEdit({
                             id="hero_image"
                             label="Gambar Hero"
                             value={form.data.hero_image}
-                            onChange={(file) =>
-                                form.setData('hero_image', file)
-                            }
+                            onChange={(file) => {
+                                form.setData('hero_image', file);
+
+                                if (file) {
+                                    form.setData('remove_hero_image', false);
+                                }
+                            }}
                             currentUrl={program.hero_image_url}
                             error={form.errors.hero_image}
-                            help="Gambar latar di bagian atas halaman program. Kosongkan jika tidak ingin mengubah gambar."
+                            help="Gambar latar di bagian atas halaman program. Klik Hapus untuk menghapus gambar, atau pilih file baru untuk menggantinya."
                             full
+                            removing={form.data.remove_hero_image}
+                            onRemove={(value) =>
+                                form.setData('remove_hero_image', value)
+                            }
                         />
 
                         <div className="flex items-center gap-2 pt-6">

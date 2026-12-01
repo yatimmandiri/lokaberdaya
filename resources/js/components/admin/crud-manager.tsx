@@ -41,6 +41,10 @@ export type CrudTableColumn<T> = {
 
 type Item = Record<string, any>;
 
+function removeKey(name: string): string {
+    return `remove_${name}`;
+}
+
 type Props<T extends Item> = {
     title: string;
     description?: string;
@@ -66,6 +70,7 @@ function initialData(fields: CrudField[], item?: Item): Item {
                 : field.name === 'is_active';
         } else if (field.type === 'file') {
             data[field.name] = null;
+            data[removeKey(field.name)] = false;
         } else {
             data[field.name] = item?.[field.name] ?? '';
         }
@@ -88,12 +93,16 @@ function FieldInput({
     error,
     currentUrl,
     onChange,
+    removing,
+    onRemove,
 }: {
     field: CrudField;
     value: any;
     error?: string;
     currentUrl?: string | null;
     onChange: (value: any) => void;
+    removing?: boolean;
+    onRemove?: (removing: boolean) => void;
 }) {
     if (field.type === 'checkbox') {
         return (
@@ -124,6 +133,8 @@ function FieldInput({
                     error={error}
                     help={field.help}
                     required={field.required}
+                    removing={removing}
+                    onRemove={onRemove}
                 />
             </div>
         );
@@ -210,7 +221,17 @@ function EditForm({
                         value={data[field.name]}
                         error={errors[field.name] as string | undefined}
                         currentUrl={item?.[`${field.name}_url`] ?? null}
-                        onChange={(value) => setData(field.name, value)}
+                        onChange={(value) => {
+                            setData(field.name, value);
+
+                            if (field.type === 'file' && value) {
+                                setData(removeKey(field.name), false);
+                            }
+                        }}
+                        removing={Boolean(data[removeKey(field.name)])}
+                        onRemove={(value) =>
+                            setData(removeKey(field.name), value)
+                        }
                     />
                 ))}
             </div>

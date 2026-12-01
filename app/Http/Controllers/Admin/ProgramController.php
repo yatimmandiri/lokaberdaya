@@ -75,7 +75,10 @@ class ProgramController extends Controller
             'is_active' => $request->boolean('is_active'),
         ];
 
-        if ($request->hasFile('hero_image')) {
+        if ($this->shouldRemoveImage($request, 'hero_image')) {
+            ImageUploader::delete($program->hero_image);
+            $data['hero_image'] = null;
+        } elseif ($request->hasFile('hero_image')) {
             ImageUploader::delete($program->hero_image);
             $data['hero_image'] = ImageUploader::store($request->file('hero_image'), 'programs');
         }

@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useId, useState } from 'react';
-import { ImagePlus, X } from 'lucide-react';
+import { ImagePlus, RotateCcw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 
@@ -22,6 +22,8 @@ type Props = {
     variant?: PreviewVariant;
     full?: boolean;
     id?: string;
+    removing?: boolean;
+    onRemove?: (removing: boolean) => void;
 };
 
 function validateFile(file: File): string | null {
@@ -65,6 +67,8 @@ export function ImageUploadField({
     variant = 'cover',
     full = false,
     id,
+    removing = false,
+    onRemove,
 }: Props) {
     const generatedId = useId();
     const inputId = id ?? generatedId;
@@ -99,6 +103,11 @@ export function ImageUploadField({
             return;
         }
 
+        // Memilih file baru membatalkan penanda hapus gambar lama.
+        if (removing) {
+            onRemove?.(false);
+        }
+
         onChange(file);
     };
 
@@ -122,11 +131,39 @@ export function ImageUploadField({
                             <img
                                 src={currentUrl}
                                 alt={currentLabel}
-                                className={previewClass(variant)}
+                                className={`${previewClass(variant)} ${removing ? 'opacity-30' : ''}`}
                             />
                             <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                                {currentLabel}
+                                {removing ? 'Akan dihapus' : currentLabel}
                             </span>
+                            {onRemove && (
+                                <button
+                                    type="button"
+                                    onClick={() => onRemove(!removing)}
+                                    title={
+                                        removing
+                                            ? 'Batal hapus gambar'
+                                            : 'Hapus gambar'
+                                    }
+                                    aria-label={
+                                        removing
+                                            ? 'Batal hapus gambar'
+                                            : 'Hapus gambar'
+                                    }
+                                    className={`absolute top-1 right-1 inline-flex items-center gap-1 rounded px-1.5 py-1 text-[10px] font-medium text-white transition ${
+                                        removing
+                                            ? 'bg-gray-700 hover:bg-gray-800'
+                                            : 'bg-black/60 hover:bg-red-600'
+                                    }`}
+                                >
+                                    {removing ? (
+                                        <RotateCcw className="h-3 w-3" />
+                                    ) : (
+                                        <Trash2 className="h-3 w-3" />
+                                    )}
+                                    {removing ? 'Batal' : 'Hapus'}
+                                </button>
+                            )}
                         </div>
                     )}
 
@@ -162,7 +199,11 @@ export function ImageUploadField({
             >
                 <ImagePlus className="h-6 w-6 text-[#4b552a]" />
                 <span className="text-sm font-medium text-gray-700">
-                    {currentUrl || value ? 'Ganti gambar' : 'Pilih gambar'}
+                    {removing
+                        ? 'Pilih gambar pengganti'
+                        : currentUrl || value
+                          ? 'Ganti gambar'
+                          : 'Pilih gambar'}
                 </span>
                 <span className="text-xs text-gray-500">
                     JPG, PNG, WEBP, atau AVIF · maks. 8 MB

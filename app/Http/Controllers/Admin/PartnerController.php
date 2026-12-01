@@ -56,7 +56,10 @@ class PartnerController extends Controller
             'is_active' => $request->boolean('is_active'),
         ];
 
-        if ($request->hasFile('logo')) {
+        if ($this->shouldRemoveImage($request, 'logo')) {
+            ImageUploader::delete($partner->logo_path);
+            $data['logo_path'] = null;
+        } elseif ($request->hasFile('logo')) {
             ImageUploader::delete($partner->logo_path);
             $data['logo_path'] = ImageUploader::store($request->file('logo'), 'partners');
         }

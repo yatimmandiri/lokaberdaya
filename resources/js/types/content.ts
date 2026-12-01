@@ -9,7 +9,7 @@ export type SiteSettings = Record<string, string | null>;
 
 export type HeroSlide = {
     id: number;
-    image_path: string;
+    image_path: string | null;
     image_url: string | null;
     title: string | null;
     subtitle: string | null;
@@ -35,6 +35,12 @@ export type ProgramActivity = {
     image_url: string | null;
     detail_items: string[] | null;
     long_description: string | null;
+    intervention_title: string | null;
+    intervention_description: string | null;
+    testimonial_quote: string | null;
+    testimonial_author: string | null;
+    testimonial_image_path: string | null;
+    testimonial_image_url: string | null;
     sort_order: number;
 };
 

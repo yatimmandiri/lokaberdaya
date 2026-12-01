@@ -53,6 +53,7 @@ export function SettingsForm({
     });
     imageKeys.forEach((key) => {
         initial[key] = null;
+        initial[`remove_${key}`] = false;
     });
 
     const form = useForm(initial);
@@ -144,12 +145,20 @@ export function SettingsForm({
                 id={key}
                 label={imageLabels[key] ?? key}
                 value={form.data[key]}
-                onChange={(file) => form.setData(key, file)}
+                onChange={(file) => {
+                    form.setData(key, file);
+
+                    if (file) {
+                        form.setData(`remove_${key}`, false);
+                    }
+                }}
                 currentUrl={settings[key]}
                 error={form.errors[key]}
-                help="Kosongkan jika tidak ingin mengubah gambar."
+                help="Klik Hapus untuk menghapus gambar, atau pilih file baru untuk menggantinya."
                 variant={isLogo ? 'logo' : 'cover'}
                 full={!isLogo}
+                removing={Boolean(form.data[`remove_${key}`])}
+                onRemove={(value) => form.setData(`remove_${key}`, value)}
             />
         );
     };

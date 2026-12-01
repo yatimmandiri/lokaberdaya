@@ -64,7 +64,10 @@ class PostController extends Controller
             'is_published' => $request->boolean('is_published'),
         ];
 
-        if ($request->hasFile('image')) {
+        if ($this->shouldRemoveImage($request, 'image')) {
+            ImageUploader::delete($post->image_path);
+            $data['image_path'] = null;
+        } elseif ($request->hasFile('image')) {
             ImageUploader::delete($post->image_path);
             $data['image_path'] = ImageUploader::store($request->file('image'), 'posts');
         }

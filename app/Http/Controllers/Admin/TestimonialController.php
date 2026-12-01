@@ -60,7 +60,10 @@ class TestimonialController extends Controller
             'is_active' => $request->boolean('is_active'),
         ];
 
-        if ($request->hasFile('photo')) {
+        if ($this->shouldRemoveImage($request, 'photo')) {
+            ImageUploader::delete($testimonial->photo_path);
+            $data['photo_path'] = null;
+        } elseif ($request->hasFile('photo')) {
             ImageUploader::delete($testimonial->photo_path);
             $data['photo_path'] = ImageUploader::store($request->file('photo'), 'testimonials');
         }

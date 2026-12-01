@@ -16,6 +16,7 @@ use App\Models\User;
 use Database\Seeders\ContentSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Maatwebsite\Excel\Excel as ExcelWriter;
 use Maatwebsite\Excel\Facades\Excel;
@@ -107,35 +108,211 @@ test('admin can update a program without manual statistics', function () {
     $this->assertDatabaseCount('program_stats', 0);
 });
 
-test('admin can create update and delete a program activity', function () {
+test('admin can create update and delete a program activity with all public content', function () {
     $program = Program::query()->firstOrFail();
 
     $this->post(route('admin.programs.activities.store', $program), [
         'city' => 'Kota Baru',
         'category' => 'Fattening',
-        'details' => "Lokasi: Desa A\nJumlah: 5",
+        'location' => 'Desa A',
+        'start_program' => 'Jan 2025',
+        'land_area' => '5 Ha',
+        'total_harvest' => '30 Ton',
+        'beneficiaries' => '13',
+        'extra_details' => "Mitra: Kelompok Tani Mandiri\nLokasi: baris yang diabaikan",
         'long_description' => 'Penjelasan',
-        'sort_order' => 3,
+        'intervention_title' => 'Intervensi Uji',
+        'intervention_description' => 'Deskripsi intervensi uji',
+        'testimonial_quote' => 'Kutipan uji',
+        'testimonial_author' => 'Nama Uji',
         'image' => UploadedFile::fake()->image('activity.jpg'),
+        'testimonial_image' => UploadedFile::fake()->image('testimonial.jpg'),
     ])->assertRedirect();
 
     $activity = ProgramActivity::query()->where('city', 'Kota Baru')->firstOrFail();
-    expect($activity->detail_items)->toBe(['Lokasi: Desa A', 'Jumlah: 5']);
+
+    expect($activity->detail_items)->toBe([
+        'Lokasi: Desa A',
+        'Start Program: Jan 2025',
+        'Luasan Lahan: 5 Ha',
+        'Total Hasil Panen: 30 Ton',
+        'Jumlah PM: 13',
+        'Mitra: Kelompok Tani Mandiri',
+    ])
+        ->and($activity->intervention_title)->toBe('Intervensi Uji')
+        ->and($activity->intervention_description)->toBe('Deskripsi intervensi uji')
+        ->and($activity->testimonial_quote)->toBe('Kutipan uji')
+        ->and($activity->testimonial_author)->toBe('Nama Uji')
+        ->and($activity->testimonial_image_path)->not->toBeNull()
+        ->and($activity->testimonial_image_url)->not->toBeNull();
+
+    $testimonialPath = $activity->testimonial_image_path;
 
     $this->put(route('admin.programs.activities.update', [$program, $activity]), [
         'city' => 'Kota Diperbarui',
-        'details' => 'Satu poin',
-        'sort_order' => 4,
+        'beneficiaries' => '20',
+        'extra_details' => 'Poin baru',
+        'intervention_title' => 'Intervensi Diperbarui',
+        'testimonial_quote' => 'Kutipan diperbarui',
+        'testimonial_author' => 'Nama Diperbarui',
     ])->assertRedirect();
 
     expect($activity->fresh())
         ->city->toBe('Kota Diperbarui')
-        ->detail_items->toBe(['Satu poin']);
+        ->detail_items->toBe(['Jumlah PM: 20', 'Poin baru'])
+        ->intervention_title->toBe('Intervensi Diperbarui')
+        ->testimonial_quote->toBe('Kutipan diperbarui')
+        ->testimonial_author->toBe('Nama Diperbarui')
+        ->testimonial_image_path->toBe($testimonialPath)
+        ->long_description->toBeNull();
 
     $this->delete(route('admin.programs.activities.destroy', [$program, $activity]))
         ->assertRedirect();
 
     $this->assertDatabaseMissing('program_activities', ['id' => $activity->id]);
+});
+
+test('public program activity page receives editable intervention and testimonial content', function () {
+    $program = Program::query()->where('slug', 'agriculture')->firstOrFail();
+    $activity = $program->activities()->firstOrFail();
+
+    $activity->update([
+        'intervention_title' => 'Judul Intervensi Publik',
+        'intervention_description' => 'Deskripsi intervensi publik',
+        'testimonial_quote' => 'Kutipan testimoni publik',
+        'testimonial_author' => 'Penulis Publik',
+    ]);
+
+    $this->get(route('program.activity', [$program->slug, Str::slug($activity->city)]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('program-activity')
+            ->where('activity.intervention_title', 'Judul Intervensi Publik')
+            ->where('activity.intervention_description', 'Deskripsi intervensi publik')
+            ->where('activity.testimonial_quote', 'Kutipan testimoni publik')
+            ->where('activity.testimonial_author', 'Penulis Publik'));
+});
+
+test('admin can remove uploaded images from every image field', function () {
+    // Pengaturan situs: logo
+    SiteSetting::setMany(['logo' => 'settings/logo.jpg']);
+    Storage::disk('public')->put('settings/logo.jpg', 'logo');
+
+    $this->put(route('admin.settings.update'), [
+        'remove_logo' => true,
+    ])->assertRedirect();
+
+    expect(SiteSetting::get('logo'))->toBeNull();
+    Storage::disk('public')->assertMissing('settings/logo.jpg');
+
+    // Halaman tentang: gambar
+    SiteSetting::setMany(['about_image' => 'settings/about.jpg']);
+    Storage::disk('public')->put('settings/about.jpg', 'about');
+
+    $this->put(route('admin.about.update'), [
+        'remove_about_image' => true,
+    ])->assertRedirect();
+
+    expect(SiteSetting::get('about_image'))->toBeNull();
+    Storage::disk('public')->assertMissing('settings/about.jpg');
+
+    // Slide hero
+    $slide = HeroSlide::query()->create([
+        'image_path' => 'hero/slide.jpg',
+        'title' => 'Slide Hapus',
+    ]);
+    Storage::disk('public')->put('hero/slide.jpg', 'hero');
+
+    $this->put(route('admin.hero-slides.update', $slide), [
+        'remove_image' => true,
+    ])->assertRedirect();
+
+    expect($slide->fresh()->image_path)->toBeNull();
+    Storage::disk('public')->assertMissing('hero/slide.jpg');
+
+    // Testimoni
+    $testimonial = Testimonial::query()->create([
+        'quote' => 'Kutipan uji',
+        'name' => 'Nama Uji',
+        'photo_path' => 'testimonials/photo.jpg',
+    ]);
+    Storage::disk('public')->put('testimonials/photo.jpg', 'photo');
+
+    $this->put(route('admin.testimonials.update', $testimonial), [
+        'quote' => 'Kutipan uji',
+        'name' => 'Nama Uji',
+        'remove_photo' => true,
+    ])->assertRedirect();
+
+    expect($testimonial->fresh()->photo_path)->toBeNull();
+    Storage::disk('public')->assertMissing('testimonials/photo.jpg');
+
+    // Mitra
+    $partner = Partner::query()->create([
+        'name' => 'Mitra Uji',
+        'logo_path' => 'partners/logo.jpg',
+    ]);
+    Storage::disk('public')->put('partners/logo.jpg', 'logo');
+
+    $this->put(route('admin.partners.update', $partner), [
+        'name' => 'Mitra Uji',
+        'remove_logo' => true,
+    ])->assertRedirect();
+
+    expect($partner->fresh()->logo_path)->toBeNull();
+    Storage::disk('public')->assertMissing('partners/logo.jpg');
+
+    // Artikel blog
+    $post = Post::query()->create([
+        'title' => 'Artikel Uji',
+        'slug' => 'artikel-hapus-gambar',
+        'image_path' => 'posts/cover.jpg',
+    ]);
+    Storage::disk('public')->put('posts/cover.jpg', 'cover');
+
+    $this->put(route('admin.posts.update', $post), [
+        'title' => 'Artikel Uji',
+        'slug' => 'artikel-hapus-gambar',
+        'remove_image' => true,
+    ])->assertRedirect();
+
+    expect($post->fresh()->image_path)->toBeNull();
+    Storage::disk('public')->assertMissing('posts/cover.jpg');
+
+    // Gambar hero program
+    $program = Program::query()->where('slug', 'agriculture')->firstOrFail();
+    $program->update(['hero_image' => 'programs/hero.jpg']);
+    Storage::disk('public')->put('programs/hero.jpg', 'hero');
+
+    $this->put(route('admin.programs.update', $program), [
+        'title' => $program->title,
+        'slug' => $program->slug,
+        'remove_hero_image' => true,
+    ])->assertRedirect();
+
+    expect($program->fresh()->hero_image)->toBeNull();
+    Storage::disk('public')->assertMissing('programs/hero.jpg');
+
+    // Gambar kegiatan dan foto testimoni kegiatan
+    $activity = $program->activities()->firstOrFail();
+    $activity->update([
+        'image_path' => 'activities/main.jpg',
+        'testimonial_image_path' => 'activities/testimonial.jpg',
+    ]);
+    Storage::disk('public')->put('activities/main.jpg', 'main');
+    Storage::disk('public')->put('activities/testimonial.jpg', 'testimonial');
+
+    $this->put(route('admin.programs.activities.update', [$program, $activity]), [
+        'city' => $activity->city,
+        'remove_image' => true,
+        'remove_testimonial_image' => true,
+    ])->assertRedirect();
+
+    expect($activity->fresh())
+        ->image_path->toBeNull()
+        ->testimonial_image_path->toBeNull();
+    Storage::disk('public')->assertMissing('activities/main.jpg');
+    Storage::disk('public')->assertMissing('activities/testimonial.jpg');
 });
 
 test('umkm program redirects activity management to beneficiary regions', function () {

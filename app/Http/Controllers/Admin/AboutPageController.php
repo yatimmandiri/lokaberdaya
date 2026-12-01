@@ -72,7 +72,10 @@ class AboutPageController extends Controller
         }
 
         foreach (self::IMAGE_KEYS as $key) {
-            if ($request->hasFile($key)) {
+            if ($this->shouldRemoveImage($request, $key)) {
+                ImageUploader::delete(SiteSetting::get($key));
+                $values[$key] = null;
+            } elseif ($request->hasFile($key)) {
                 ImageUploader::delete(SiteSetting::get($key));
                 $values[$key] = ImageUploader::store($request->file($key), 'settings');
             }

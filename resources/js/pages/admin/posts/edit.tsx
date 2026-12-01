@@ -44,6 +44,7 @@ export default function AdminPostEdit({ post, categories }: Props) {
         external_link: post?.external_link ?? '',
         is_published: post?.is_published ?? true,
         image: null as File | null,
+        remove_image: false,
     });
 
     const submit = async (event: FormEvent) => {
@@ -249,11 +250,21 @@ export default function AdminPostEdit({ post, categories }: Props) {
                             id="image"
                             label="Gambar Cover"
                             value={form.data.image}
-                            onChange={(file) => form.setData('image', file)}
+                            onChange={(file) => {
+                                form.setData('image', file);
+
+                                if (file) {
+                                    form.setData('remove_image', false);
+                                }
+                            }}
                             currentUrl={post?.image_url}
                             error={form.errors.image}
-                            help="Tampil di daftar artikel dan halaman blog. Kosongkan jika tidak ingin mengubah gambar."
+                            help="Tampil di daftar artikel dan halaman blog. Klik Hapus untuk menghapus gambar, atau pilih file baru untuk menggantinya."
                             full
+                            removing={form.data.remove_image}
+                            onRemove={(value) =>
+                                form.setData('remove_image', value)
+                            }
                         />
 
                         <div className="flex items-center gap-2 pt-6">
