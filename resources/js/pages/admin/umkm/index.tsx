@@ -149,41 +149,51 @@ export default function AdminUmkm({ regions }: Props) {
             id: 'actions',
             header: 'Aksi',
             enableSorting: false,
-            meta: { className: 'w-14 text-right' },
+            meta: { className: 'w-48 text-right' },
             cell: ({ row }) => (
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Aksi untuk ${row.original.city}`}
-                        >
-                            <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-52">
-                        <DropdownMenuItem asChild>
-                            <Link
-                                href={`/admin/umkm/${row.original.id}/beneficiaries`}
+                <div className="flex items-center justify-end gap-1">
+                    <Button asChild variant="ghost" size="sm">
+                        <Link href={`/admin/umkm/${row.original.id}/edit`}>
+                            <Pencil className="h-4 w-4" /> Edit konten
+                        </Link>
+                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Aksi untuk ${row.original.city}`}
                             >
-                                <Users className="h-4 w-4" /> Lihat penerima
-                            </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                            <Link href={`/admin/umkm/${row.original.id}/edit`}>
-                                <Pencil className="h-4 w-4" /> Edit wilayah
-                            </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            variant="destructive"
-                            onSelect={() => void remove(row.original)}
-                        >
-                            <Trash2 className="h-4 w-4" /> Hapus wilayah
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                                <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuItem asChild>
+                                <Link
+                                    href={`/admin/umkm/${row.original.id}/beneficiaries`}
+                                >
+                                    <Users className="h-4 w-4" /> Lihat penerima
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                                <Link
+                                    href={`/admin/umkm/${row.original.id}/edit`}
+                                >
+                                    <Pencil className="h-4 w-4" /> Edit konten
+                                    wilayah
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                variant="destructive"
+                                onSelect={() => void remove(row.original)}
+                            >
+                                <Trash2 className="h-4 w-4" /> Hapus wilayah
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             ),
         },
     ];
@@ -199,8 +209,9 @@ export default function AdminUmkm({ regions }: Props) {
                             Wilayah UMKM
                         </h1>
                         <p className="mt-1 text-sm text-gray-500">
-                            Kelola wilayah sebaran penerima manfaat UMKM beserta
-                            galeri dan daftar pelakunya.
+                            Kelola wilayah, galeri, penerima manfaat, dan teks
+                            halaman publik. Klik &quot;Edit konten&quot; pada
+                            wilayah yang ingin diubah.
                         </p>
                     </div>
                     <Button

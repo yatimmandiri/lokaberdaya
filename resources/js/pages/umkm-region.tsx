@@ -1,11 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import type {
-    Program,
-    UmkmBeneficiary,
-    UmkmRegion,
-} from '@/types/content';
+import type { Program, UmkmBeneficiary, UmkmRegion } from '@/types/content';
 import { ArrowLeft, MapPin, Users } from 'lucide-react';
 
 type PublicBeneficiary = Pick<
@@ -28,6 +24,7 @@ export default function UmkmRegionPage({ program, region }: Props) {
         .filter((image): image is string => Boolean(image));
 
     const beneficiaries = region.beneficiaries ?? [];
+    const galleryImages = images.slice(1);
 
     return (
         <div className="min-h-screen bg-[#fafaf7] font-sans text-gray-800 selection:bg-[#4b552a] selection:text-[#f7ffda]">
@@ -113,11 +110,37 @@ export default function UmkmRegionPage({ program, region }: Props) {
                 </div>
             </section>
 
-            {images.length > 1 && (
+            <section className="border-t border-gray-200/60 py-16 md:py-24">
+                <div className="container mx-auto px-6 md:px-12">
+                    <div className="mb-6 text-[11px] font-bold tracking-[0.25em] text-[#9c8e4d] uppercase">
+                        Deskripsi Wilayah
+                    </div>
+                    <div className="prose prose-lg max-w-none text-gray-700">
+                        <p className="leading-[1.8] whitespace-pre-line">
+                            {region.long_description ??
+                                region.description ??
+                                `Program UMKM Bangkit di ${region.city} berfokus pada pemberdayaan ekonomi masyarakat melalui pendampingan dan permodalan bagi pelaku usaha mikro. Melalui program ini, diharapkan para pelaku usaha dapat meningkatkan kapasitas produksi, memperluas jangkauan pasar, serta meningkatkan kesejahteraan mereka secara berkelanjutan.`}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {galleryImages.length > 0 && (
                 <section className="border-y border-gray-200/70 bg-white">
                     <div className="container mx-auto px-6 py-10 md:px-12 md:py-12">
+                        <div className="mb-8 max-w-3xl">
+                            <h2 className="text-2xl font-bold text-gray-900 md:text-3xl">
+                                {region.gallery_title ??
+                                    `Penerima Manfaat di ${region.city}`}
+                            </h2>
+                            <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-gray-500">
+                                {region.gallery_description ??
+                                    'Dokumentasi keseharian dan produk unggulan dari para pelaku UMKM binaan.'}
+                            </p>
+                        </div>
+
                         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-                            {images.slice(1).map((image, index) => (
+                            {galleryImages.map((image, index) => (
                                 <div
                                     key={index}
                                     className="aspect-4/3 overflow-hidden rounded-xl bg-gray-100"

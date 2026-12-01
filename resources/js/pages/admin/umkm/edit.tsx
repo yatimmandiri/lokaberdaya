@@ -12,6 +12,7 @@ import {
     Check,
     ChevronRight,
     Download,
+    ExternalLink,
     FileSpreadsheet,
     ImagePlus,
     Info,
@@ -31,6 +32,7 @@ import {
 } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { slugify } from '@/lib/utils';
 import { alertValidationErrors, confirmSave } from '@/lib/sweet-alert';
 import type { BeneficiaryStatus, Gender, UmkmRegion } from '@/types/content';
 
@@ -280,9 +282,7 @@ function BeneficiaryCard({
     const summary = [
         beneficiary.nik ? `NIK ${beneficiary.nik}` : '',
         beneficiary.program,
-        beneficiary.recipient_year
-            ? `Tahun ${beneficiary.recipient_year}`
-            : '',
+        beneficiary.recipient_year ? `Tahun ${beneficiary.recipient_year}` : '',
         beneficiary.address,
     ]
         .filter(Boolean)
@@ -565,6 +565,9 @@ export default function AdminUmkmEdit({ region }: Props) {
     const form = useForm({
         city: region?.city ?? '',
         description: region?.description ?? '',
+        long_description: region?.long_description ?? '',
+        gallery_title: region?.gallery_title ?? '',
+        gallery_description: region?.gallery_description ?? '',
         beneficiaries: initialBeneficiaries,
     });
 
@@ -819,6 +822,22 @@ export default function AdminUmkmEdit({ region }: Props) {
                         <Button asChild variant="outline" className="bg-white">
                             <Link href="/admin/umkm">Batal</Link>
                         </Button>
+                        {isEditing && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="bg-white"
+                            >
+                                <a
+                                    href={`/program/umkm/${slugify(region.city)}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    <ExternalLink className="mr-1 h-4 w-4" />
+                                    Lihat di Situs
+                                </a>
+                            </Button>
+                        )}
                         <Button
                             type="submit"
                             disabled={form.processing}
@@ -839,31 +858,42 @@ export default function AdminUmkmEdit({ region }: Props) {
                         Informasi Wilayah
                     </h2>
                     <p className="mb-4 text-sm text-gray-500">
-                        Nama kota akan tampil di halaman publik UMKM.
+                        Nama kota dipakai sebagai identitas dan alamat halaman
+                        publik wilayah UMKM.
+                    </p>
+
+                    <div>
+                        <Label className={labelClass}>Kota / Wilayah *</Label>
+                        <Input
+                            value={form.data.city}
+                            onChange={(event) =>
+                                form.setData('city', event.target.value)
+                            }
+                            className="bg-white"
+                            required
+                        />
+                        {form.errors.city && (
+                            <p className="mt-1 text-sm text-red-500">
+                                {form.errors.city}
+                            </p>
+                        )}
+                    </div>
+                </section>
+
+                <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <h2 className="mb-1 text-lg font-semibold text-gray-900">
+                        Konten Halaman Publik
+                    </h2>
+                    <p className="mb-4 text-sm text-gray-500">
+                        Teks di bawah tampil langsung di halaman wilayah UMKM.
+                        Kosongkan kolom untuk memakai teks bawaan.
                     </p>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div>
-                            <Label className={labelClass}>
-                                Kota / Wilayah *
-                            </Label>
-                            <Input
-                                value={form.data.city}
-                                onChange={(event) =>
-                                    form.setData('city', event.target.value)
-                                }
-                                className="bg-white"
-                                required
-                            />
-                            {form.errors.city && (
-                                <p className="mt-1 text-sm text-red-500">
-                                    {form.errors.city}
-                                </p>
-                            )}
-                        </div>
-
                         <div className="md:col-span-2">
-                            <Label className={labelClass}>Deskripsi</Label>
+                            <Label className={labelClass}>
+                                Deskripsi Singkat (Hero)
+                            </Label>
                             <textarea
                                 value={form.data.description}
                                 onChange={(event) =>
@@ -872,13 +902,95 @@ export default function AdminUmkmEdit({ region }: Props) {
                                         event.target.value,
                                     )
                                 }
-                                rows={4}
+                                rows={3}
                                 className={fieldClass}
-                                placeholder="Ceritakan secara singkat tentang wilayah dan sebaran UMKM di sini..."
+                                placeholder="Ceritakan secara singkat tentang wilayah dan sebaran UMKM..."
                             />
+                            <p className="mt-1 text-xs text-gray-500">
+                                Tampil di bawah nama wilayah pada bagian atas
+                                halaman.
+                            </p>
                             {form.errors.description && (
                                 <p className="mt-1 text-sm text-red-500">
                                     {form.errors.description}
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="md:col-span-2">
+                            <Label className={labelClass}>
+                                Deskripsi Lengkap Wilayah
+                            </Label>
+                            <textarea
+                                value={form.data.long_description}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'long_description',
+                                        event.target.value,
+                                    )
+                                }
+                                rows={8}
+                                className={fieldClass}
+                                placeholder="Jelaskan program, pendampingan, dan dampaknya bagi pelaku UMKM di wilayah ini..."
+                            />
+                            <p className="mt-1 text-xs text-gray-500">
+                                Tampil pada bagian &quot;Deskripsi
+                                Wilayah&quot;. Gunakan baris kosong untuk
+                                memisahkan paragraf.
+                            </p>
+                            {form.errors.long_description && (
+                                <p className="mt-1 text-sm text-red-500">
+                                    {form.errors.long_description}
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <Label className={labelClass}>Judul Galeri</Label>
+                            <Input
+                                value={form.data.gallery_title}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'gallery_title',
+                                        event.target.value,
+                                    )
+                                }
+                                className="bg-white"
+                                placeholder={`Penerima Manfaat di ${region?.city ?? 'wilayah ini'}`}
+                            />
+                            <p className="mt-1 text-xs text-gray-500">
+                                Kosongkan untuk memakai &quot;Penerima Manfaat
+                                di [kota]&quot;.
+                            </p>
+                            {form.errors.gallery_title && (
+                                <p className="mt-1 text-sm text-red-500">
+                                    {form.errors.gallery_title}
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <Label className={labelClass}>
+                                Deskripsi Galeri
+                            </Label>
+                            <textarea
+                                value={form.data.gallery_description}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'gallery_description',
+                                        event.target.value,
+                                    )
+                                }
+                                rows={3}
+                                className={fieldClass}
+                                placeholder="Dokumentasi keseharian dan produk unggulan dari para pelaku UMKM binaan."
+                            />
+                            <p className="mt-1 text-xs text-gray-500">
+                                Tampil di bawah judul galeri foto.
+                            </p>
+                            {form.errors.gallery_description && (
+                                <p className="mt-1 text-sm text-red-500">
+                                    {form.errors.gallery_description}
                                 </p>
                             )}
                         </div>

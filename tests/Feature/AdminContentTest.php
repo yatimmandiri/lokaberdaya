@@ -408,6 +408,53 @@ test('admin can create update and delete an umkm region with images and benefici
     $this->assertDatabaseMissing('umkm_regions', ['id' => $region->id]);
 });
 
+test('admin can edit public content for an umkm region', function () {
+    $region = UmkmRegion::query()->where('city', 'Banyuwangi')->firstOrFail();
+
+    $this->get(route('admin.umkm.edit', $region))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/umkm/edit')
+            ->where('region.description', 'Terdapat 3 pelaku usaha yang telah mendapatkan pendampingan dan permodalan di wilayah ini.')
+            ->where('region.gallery_title', 'Penerima Manfaat di Banyuwangi')
+        );
+
+    $description = 'Ringkasan wilayah yang diedit admin.';
+    $longDescription = "Paragraf pertama tentang UMKM Banyuwangi.\n\nParagraf kedua tentang dampak pendampingan.";
+    $galleryTitle = 'Galeri Pelaku UMKM Banyuwangi';
+    $galleryDescription = 'Dokumentasi kegiatan dan produk unggulan binaan.';
+
+    $this->put(route('admin.umkm.update', $region), [
+        'city' => $region->city,
+        'description' => $description,
+        'long_description' => $longDescription,
+        'gallery_title' => $galleryTitle,
+        'gallery_description' => $galleryDescription,
+        'beneficiaries' => [
+            ['name' => 'Nur Jannah', 'business' => 'Pentol Tahu'],
+        ],
+    ])->assertRedirect(route('admin.umkm.beneficiaries.index', $region));
+
+    $region->refresh();
+
+    expect($region->description)->toBe($description)
+        ->and($region->long_description)->toBe($longDescription)
+        ->and($region->gallery_title)->toBe($galleryTitle)
+        ->and($region->gallery_description)->toBe($galleryDescription);
+
+    $program = Program::query()->where('slug', 'umkm')->firstOrFail();
+
+    $this->get(route('program.activity', [$program->slug, Str::slug($region->city)]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('umkm-region')
+            ->where('region.description', $description)
+            ->where('region.long_description', $longDescription)
+            ->where('region.gallery_title', $galleryTitle)
+            ->where('region.gallery_description', $galleryDescription)
+        );
+});
+
 test('admin can view a read-only beneficiary table for a region', function () {
     $region = UmkmRegion::query()->create([
         'city' => 'Wilayah Tabel',

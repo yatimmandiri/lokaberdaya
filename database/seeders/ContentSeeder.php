@@ -487,7 +487,13 @@ TEXT,
         foreach ($regions as $index => $data) {
             $region = UmkmRegion::query()->updateOrCreate(
                 ['city' => $data['city']],
-                ['description' => $data['description'], 'sort_order' => $index],
+                [
+                    'description' => $data['description'],
+                    'long_description' => $data['long_description'] ?? "Program UMKM Bangkit di {$data['city']} berfokus pada pemberdayaan ekonomi masyarakat melalui pendampingan dan permodalan bagi pelaku usaha mikro. Melalui program ini, diharapkan para pelaku usaha dapat meningkatkan kapasitas produksi, memperluas jangkauan pasar, serta meningkatkan kesejahteraan mereka secara berkelanjutan.",
+                    'gallery_title' => $data['gallery_title'] ?? "Penerima Manfaat di {$data['city']}",
+                    'gallery_description' => $data['gallery_description'] ?? 'Dokumentasi keseharian dan produk unggulan dari para pelaku UMKM binaan.',
+                    'sort_order' => $index,
+                ],
             );
 
             $region->images()->delete();

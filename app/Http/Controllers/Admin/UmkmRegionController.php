@@ -43,6 +43,9 @@ class UmkmRegionController extends Controller
         $region = UmkmRegion::query()->create([
             'city' => $validated['city'],
             'description' => $validated['description'] ?? null,
+            'long_description' => $validated['long_description'] ?? null,
+            'gallery_title' => $validated['gallery_title'] ?? null,
+            'gallery_description' => $validated['gallery_description'] ?? null,
             'sort_order' => $this->nextSortOrder(UmkmRegion::class),
         ]);
 
@@ -79,6 +82,9 @@ class UmkmRegionController extends Controller
         $region->update([
             'city' => $validated['city'],
             'description' => $validated['description'] ?? null,
+            'long_description' => $validated['long_description'] ?? null,
+            'gallery_title' => $validated['gallery_title'] ?? null,
+            'gallery_description' => $validated['gallery_description'] ?? null,
         ]);
 
         $removeIds = collect($request->input('remove_images', []))->map(fn ($id): int => (int) $id);
@@ -154,6 +160,9 @@ class UmkmRegionController extends Controller
         return $request->validate([
             'city' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'long_description' => ['nullable', 'string'],
+            'gallery_title' => ['nullable', 'string', 'max:255'],
+            'gallery_description' => ['nullable', 'string'],
             'images' => ['nullable', 'array'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp,avif', 'max:8192'],
             'remove_images' => ['nullable', 'array'],

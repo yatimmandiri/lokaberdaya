@@ -109,6 +109,9 @@ export type UmkmRegion = {
     id: number;
     city: string;
     description: string | null;
+    long_description: string | null;
+    gallery_title: string | null;
+    gallery_description: string | null;
     sort_order: number;
     images: UmkmRegionImage[];
     beneficiaries: UmkmBeneficiary[];

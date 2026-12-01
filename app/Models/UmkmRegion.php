@@ -6,7 +6,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['city', 'description', 'sort_order'])]
+#[Fillable([
+    'city',
+    'description',
+    'long_description',
+    'gallery_title',
+    'gallery_description',
+    'sort_order',
+])]
 class UmkmRegion extends Model
 {
     protected function casts(): array
