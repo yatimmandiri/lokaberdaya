@@ -47,6 +47,7 @@ const searchableFields: (keyof UmkmBeneficiary)[] = [
     'program',
     'status',
     'recipient_year',
+    'exit_year',
     'birth_place',
     'birth_date',
     'gender',
@@ -202,6 +203,20 @@ export default function AdminUmkmBeneficiaries({
             ),
         },
         {
+            id: 'exit_year',
+            accessorFn: (beneficiary) =>
+                beneficiary.exit_year === null
+                    ? ''
+                    : String(beneficiary.exit_year),
+            header: 'Tahun Exit',
+            meta: { className: 'min-w-[120px]' },
+            cell: ({ getValue }) => (
+                <span className="whitespace-nowrap text-gray-700">
+                    {display(getValue<string>())}
+                </span>
+            ),
+        },
+        {
             id: 'birth',
             accessorFn: (beneficiary) => beneficiary.birth_date ?? '',
             header: 'Tempat / Tanggal Lahir',
@@ -326,7 +341,7 @@ export default function AdminUmkmBeneficiaries({
                     data={filtered}
                     getRowId={(beneficiary) => String(beneficiary.id)}
                     totalCount={beneficiaries.length}
-                    minWidthClass="min-w-[1300px]"
+                    minWidthClass="min-w-[1400px]"
                     stickyHeader
                     stickyFirstColumn
                     pageSizeOptions={[10, 25, 50, 100]}
@@ -434,6 +449,16 @@ export default function AdminUmkmBeneficiaries({
                                                     ? null
                                                     : String(
                                                           beneficiary.recipient_year,
+                                                      )
+                                            }
+                                        />
+                                        <DetailItem
+                                            label="Tahun Exit"
+                                            value={
+                                                beneficiary.exit_year === null
+                                                    ? null
+                                                    : String(
+                                                          beneficiary.exit_year,
                                                       )
                                             }
                                         />

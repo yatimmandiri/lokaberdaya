@@ -53,6 +53,7 @@ type BeneficiaryInput = {
     province: string;
     postal_code: string;
     recipient_year: string;
+    exit_year: string;
     status: '' | BeneficiaryStatus;
 };
 
@@ -136,6 +137,7 @@ const emptyBeneficiary = (): BeneficiaryInput => ({
     province: '',
     postal_code: '',
     recipient_year: '',
+    exit_year: '',
     status: '',
 });
 
@@ -156,6 +158,7 @@ const toBeneficiaryInput = (item: ImportedBeneficiary): BeneficiaryInput => {
         province: text('province'),
         postal_code: text('postal_code'),
         recipient_year: text('recipient_year'),
+        exit_year: text('exit_year'),
         status: (text('status') || '') as BeneficiaryInput['status'],
     };
 };
@@ -279,10 +282,16 @@ function BeneficiaryCard({
     const errorFor = (field: keyof BeneficiaryInput) =>
         errors[`beneficiaries.${index}.${field}`];
 
+    const yearSummary =
+        beneficiary.recipient_year || beneficiary.exit_year
+            ? `Tahun ${beneficiary.recipient_year || '?'}${
+                  beneficiary.exit_year ? `-${beneficiary.exit_year}` : ''
+              }`
+            : '';
     const summary = [
         beneficiary.nik ? `NIK ${beneficiary.nik}` : '',
         beneficiary.program,
-        beneficiary.recipient_year ? `Tahun ${beneficiary.recipient_year}` : '',
+        yearSummary,
         beneficiary.address,
     ]
         .filter(Boolean)
@@ -418,6 +427,17 @@ function BeneficiaryCard({
                                     inputMode="numeric"
                                     maxLength={4}
                                 />
+                                <InputField
+                                    label="Tahun Exit"
+                                    className="md:col-span-4"
+                                    value={beneficiary.exit_year}
+                                    onChange={(value) =>
+                                        onUpdate('exit_year', value)
+                                    }
+                                    error={errorFor('exit_year')}
+                                    inputMode="numeric"
+                                    maxLength={4}
+                                />
                             </div>
                         </div>
 
@@ -533,6 +553,10 @@ export default function AdminUmkmEdit({ region }: Props) {
                 beneficiary.recipient_year === null
                     ? ''
                     : String(beneficiary.recipient_year),
+            exit_year:
+                beneficiary.exit_year === null
+                    ? ''
+                    : String(beneficiary.exit_year),
             status: beneficiary.status ?? '',
         })),
     );
@@ -1199,9 +1223,9 @@ export default function AdminUmkmEdit({ region }: Props) {
                                 <strong>Template</strong> sebagai acuan kolom,
                                 hapus baris contoh sebelum mengimpor, simpan
                                 kolom NIK sebagai teks, isi Status dengan Yatim
-                                atau Dhuafa, Tahun Penerima dengan 4 digit
-                                angka, dan tulis RT/RW/Kelurahan/Kecamatan di
-                                dalam Alamat (bukan kolom tersendiri).
+                                atau Dhuafa, Tahun Penerima dan Tahun Exit dengan
+                                4 digit angka, dan tulis RT/RW/Kelurahan/Kecamatan
+                                di dalam Alamat (bukan kolom tersendiri).
                             </p>
                         ) : (
                             <p>

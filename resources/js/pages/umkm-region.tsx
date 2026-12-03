@@ -6,7 +6,7 @@ import { ArrowLeft, MapPin, Users } from 'lucide-react';
 
 type PublicBeneficiary = Pick<
     UmkmBeneficiary,
-    'id' | 'name' | 'program' | 'recipient_year'
+    'id' | 'name' | 'program' | 'recipient_year' | 'exit_year'
 >;
 
 type PublicRegion = Omit<UmkmRegion, 'beneficiaries'> & {
@@ -196,6 +196,9 @@ export default function UmkmRegionPage({ program, region }: Props) {
                                         <th className="border-b-2 border-gray-200 p-4 font-semibold">
                                             Tahun Menerima
                                         </th>
+                                        <th className="border-b-2 border-gray-200 p-4 font-semibold">
+                                            Tahun Exit
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -217,12 +220,15 @@ export default function UmkmRegionPage({ program, region }: Props) {
                                                 {beneficiary.recipient_year ??
                                                     '—'}
                                             </td>
+                                            <td className="border-b border-gray-100 p-4 text-gray-600">
+                                                {beneficiary.exit_year ?? '—'}
+                                            </td>
                                         </tr>
                                     ))}
                                     {beneficiaries.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={4}
+                                                colSpan={5}
                                                 className="p-8 text-center text-sm text-gray-500"
                                             >
                                                 Data penerima manfaat belum

@@ -34,6 +34,7 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
         'province' => ['province', 'provinsi'],
         'postal_code' => ['postal_code', 'kode_pos', 'kode_pos_opsional'],
         'recipient_year' => ['recipient_year', 'tahun_penerima', 'tahun_menerima', 'tahun'],
+        'exit_year' => ['exit_year', 'tahun_exit', 'tahun_keluar'],
         'status' => ['status', 'status_yatimdhuafa', 'status_penerima', 'status_ekonomi'],
     ];
 
@@ -85,6 +86,7 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
                 'province' => $values['province'],
                 'postal_code' => $values['postal_code'],
                 'recipient_year' => $values['recipient_year'],
+                'exit_year' => $values['exit_year'],
                 'status' => $values['status'],
             ]);
         }
@@ -135,7 +137,7 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
             return $this->normalizeStatus($value);
         }
 
-        if ($field === 'recipient_year') {
+        if ($field === 'recipient_year' || $field === 'exit_year') {
             return $this->normalizeYear($value);
         }
 
@@ -293,6 +295,7 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
             'province' => ['nullable', 'string', 'max:255'],
             'postal_code' => ['nullable', 'string', 'max:10'],
             'recipient_year' => ['nullable', 'integer', 'between:1900,2100'],
+            'exit_year' => ['nullable', 'integer', 'between:1900,2100'],
             'status' => ['nullable', Rule::in(UmkmBeneficiary::STATUSES)],
         ];
     }
@@ -306,6 +309,7 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
             'nik.regex' => 'NIK harus 16 digit angka. Simpan kolom NIK sebagai teks di Excel.',
             'status.in' => 'Status harus Yatim atau Dhuafa.',
             'recipient_year.between' => 'Tahun penerima harus antara 1900 dan 2100.',
+            'exit_year.between' => 'Tahun exit harus antara 1900 dan 2100.',
             'gender.in' => 'Jenis kelamin harus Laki-laki atau Perempuan.',
         ];
     }
@@ -327,6 +331,7 @@ class UmkmBeneficiariesImport implements ToCollection, WithHeadingRow
             'province' => 'Provinsi',
             'postal_code' => 'Kode pos',
             'recipient_year' => 'Tahun penerima',
+            'exit_year' => 'Tahun exit',
             'status' => 'Status',
         ];
     }

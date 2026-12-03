@@ -180,6 +180,7 @@ class UmkmRegionController extends Controller
             'beneficiaries.*.postal_code' => ['nullable', 'string', 'max:10'],
             'beneficiaries.*.status' => ['nullable', Rule::in(UmkmBeneficiary::STATUSES)],
             'beneficiaries.*.recipient_year' => ['nullable', 'integer', 'between:1900,2100'],
+            'beneficiaries.*.exit_year' => ['nullable', 'integer', 'between:1900,2100'],
         ]);
     }
 
@@ -224,6 +225,7 @@ class UmkmRegionController extends Controller
         $name = $value('name');
         $program = $value('program');
         $recipientYear = $value('recipient_year');
+        $exitYear = $value('exit_year');
 
         if ($name === null || $program === null) {
             return null;
@@ -242,6 +244,7 @@ class UmkmRegionController extends Controller
             'postal_code' => $value('postal_code'),
             'status' => $value('status'),
             'recipient_year' => $recipientYear === null ? null : (int) $recipientYear,
+            'exit_year' => $exitYear === null ? null : (int) $exitYear,
         ];
     }
 }

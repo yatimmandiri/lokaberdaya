@@ -102,6 +102,7 @@ export type UmkmBeneficiary = {
     postal_code: string | null;
     status: BeneficiaryStatus | null;
     recipient_year: number | null;
+    exit_year: number | null;
     sort_order: number;
 };
 

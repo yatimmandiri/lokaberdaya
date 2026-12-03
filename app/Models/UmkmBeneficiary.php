@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'postal_code',
     'status',
     'recipient_year',
+    'exit_year',
     'sort_order',
 ])]
 class UmkmBeneficiary extends Model
@@ -33,6 +34,7 @@ class UmkmBeneficiary extends Model
         return [
             'birth_date' => 'date:Y-m-d',
             'recipient_year' => 'integer',
+            'exit_year' => 'integer',
             'sort_order' => 'integer',
         ];
     }

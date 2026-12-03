@@ -43,6 +43,7 @@ class ProgramController extends Controller
                         'name',
                         'program',
                         'recipient_year',
+                        'exit_year',
                         'sort_order',
                     ]),
                 ])
@@ -67,6 +68,7 @@ class ProgramController extends Controller
                         'name',
                         'program',
                         'recipient_year',
+                        'exit_year',
                         'sort_order',
                     ]),
                 ])

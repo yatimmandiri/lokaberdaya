@@ -474,6 +474,7 @@ test('admin can view a read-only beneficiary table for a region', function () {
         'postal_code' => '40111',
         'status' => 'dhuafa',
         'recipient_year' => 2024,
+        'exit_year' => 2026,
     ]);
 
     $this->get(route('admin.umkm.beneficiaries.index', $region))
@@ -487,6 +488,7 @@ test('admin can view a read-only beneficiary table for a region', function () {
             ->where('beneficiaries.0.program', 'Pendampingan Kerajinan')
             ->where('beneficiaries.0.status', 'dhuafa')
             ->where('beneficiaries.0.recipient_year', 2024)
+            ->where('beneficiaries.0.exit_year', 2026)
         );
 });
 
@@ -515,6 +517,7 @@ test('admin can import umkm beneficiaries from excel into the edit form', functi
         ->and($first['gender'])->toBe('perempuan')
         ->and($first['status'])->toBe('yatim')
         ->and($first['recipient_year'])->toBe('2025')
+        ->and($first['exit_year'])->toBeNull()
         ->and($first['address'])->toContain('RT 001')
         ->and($first['regency'])->toBe('Surabaya')
         ->and(array_key_exists('rt', $first))->toBeFalse()
@@ -527,8 +530,8 @@ test('admin import reads bidang program status and kabupaten kota from the suppl
     $region = UmkmRegion::query()->firstOrFail();
 
     $csv = implode("\n", [
-        'Program,Bidang Program,Nama,NIK,Tempat Lahir,Tanggal Lahir,Alamat,Kabupaten/Kota,Provinsi,Status (Yatim/Dhuafa),Tahun Menerima',
-        'UMKM Bangkit,Pentol Tahu,Nur Jannah,0000000000000000,Banyuwangi,12/12/1999,Dsn. Krajan RT/RW 01/01 Ds. Badean Kec. Blimbingsari,Banyuwangi,Jawa Timur,Dhuafa,2026',
+        'Program,Bidang Program,Nama,NIK,Tempat Lahir,Tanggal Lahir,Alamat,Kabupaten/Kota,Provinsi,Status (Yatim/Dhuafa),Tahun Menerima,Tahun Exit',
+        'UMKM Bangkit,Pentol Tahu,Nur Jannah,0000000000000000,Banyuwangi,12/12/1999,Dsn. Krajan RT/RW 01/01 Ds. Badean Kec. Blimbingsari,Banyuwangi,Jawa Timur,Dhuafa,2026,2028',
     ]);
 
     $response = $this->post(route('admin.umkm.beneficiaries.import', $region), [
@@ -547,7 +550,8 @@ test('admin import reads bidang program status and kabupaten kota from the suppl
         ->and($first['regency'])->toBe('Banyuwangi')
         ->and($first['province'])->toBe('Jawa Timur')
         ->and($first['status'])->toBe('dhuafa')
-        ->and($first['recipient_year'])->toBe('2026');
+        ->and($first['recipient_year'])->toBe('2026')
+        ->and($first['exit_year'])->toBe('2028');
 });
 
 test('admin import ignores removed legacy address columns', function () {
@@ -589,6 +593,7 @@ test('admin can import umkm beneficiaries from an xlsx file', function () {
         ->and($response->json('beneficiaries.0.program'))->toBe('Pendampingan UMKM')
         ->and($response->json('beneficiaries.0.status'))->toBe('yatim')
         ->and($response->json('beneficiaries.0.recipient_year'))->toBe('2026')
+        ->and($response->json('beneficiaries.0.exit_year'))->toBe('2027')
         ->and($response->json('beneficiaries.0.address'))->toContain('RT 001')
         ->and($response->json('beneficiaries.0.birth_date'))->toBe('1990-01-01')
         ->and($response->json('beneficiaries.0.postal_code'))->toBe('60111')
@@ -637,15 +642,16 @@ test('admin can download the beneficiary import template', function () {
 
     $export = new UmkmBeneficiaryTemplateExport;
 
-    expect($export->headings())->toHaveCount(12)
+    expect($export->headings())->toHaveCount(13)
         ->and($export->headings()[0])->toBe('NIK')
         ->and($export->headings()[2])->toBe('Bidang Program')
         ->and($export->headings()[3])->toBe('Status')
         ->and($export->headings()[4])->toBe('Tahun Penerima')
-        ->and($export->headings()[8])->toBe('Alamat')
-        ->and($export->headings()[9])->toBe('Kabupaten/Kota')
-        ->and($export->headings()[10])->toBe('Provinsi')
-        ->and($export->headings()[11])->toBe('Kode Pos (Opsional)')
+        ->and($export->headings()[5])->toBe('Tahun Exit')
+        ->and($export->headings()[9])->toBe('Alamat')
+        ->and($export->headings()[10])->toBe('Kabupaten/Kota')
+        ->and($export->headings()[11])->toBe('Provinsi')
+        ->and($export->headings()[12])->toBe('Kode Pos (Opsional)')
         ->and($export->headings())->not->toContain('RT')
         ->and($export->collection())->toHaveCount(1);
 });
