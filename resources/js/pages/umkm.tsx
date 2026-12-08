@@ -126,8 +126,9 @@ function UmkmCard({
     const beneficiaryCount = item.beneficiaries.length;
 
     return (
-        <div
-            className={`flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:shadow-lg ${visible ? 'animate-fade-up' : 'opacity-0'}`}
+        <Link
+            href={`/program/${programSlug}/${slugify(item.city)}`}
+            className={`group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:shadow-lg ${visible ? 'animate-fade-up' : 'opacity-0'}`}
             style={{ animationDelay: visible ? `${index * 0.1}s` : '0s' }}
         >
             {/* PERUBAHAN: h-48 menjadi h-60, dan ditambahkan object-top */}
@@ -165,25 +166,27 @@ function UmkmCard({
                         ))}
                     </div>
                 )}
+
+                {/* Hover arrow */}
+                <div className="absolute right-3 bottom-3 z-20 flex h-10 w-10 translate-y-2 items-center justify-center rounded-full bg-[#f7ffda] text-[#4b552a] opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                    <ArrowUpRight size={16} />
+                </div>
             </div>
 
             {/* Konten Kartu */}
             <div className="flex grow flex-col p-6">
-                <h3 className="mb-3 text-2xl font-bold text-gray-900">
+                <h3 className="mb-3 text-2xl font-bold text-gray-900 transition-colors group-hover:text-[#4b552a]">
                     {item.city}
                 </h3>
                 <p className="mb-6 grow text-sm leading-relaxed text-gray-600">
                     {item.description ??
                         `Terdapat ${beneficiaryCount} pelaku usaha yang telah mendapatkan pendampingan dan permodalan di wilayah ini.`}
                 </p>
-                <Link
-                    href={`/program/${programSlug}/${slugify(item.city)}`}
-                    className="mt-auto w-full cursor-pointer rounded-lg bg-[#4b552a] py-2.5 text-center text-sm font-medium text-white transition hover:bg-[#3a4220]"
-                >
+                <div className="mt-auto w-full rounded-lg bg-[#4b552a] py-2.5 text-center text-sm font-medium text-white transition group-hover:bg-[#3a4220]">
                     Lihat Penerima Manfaat
-                </Link>
+                </div>
             </div>
-        </div>
+        </Link>
     );
 }
 

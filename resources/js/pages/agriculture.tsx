@@ -402,15 +402,8 @@ export default function Agriculture({ program }: Props) {
                                         </div>
 
                                         {/* Read more */}
-                                        <div className="mt-4 flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#4b552a] uppercase">
-                                            <span className="relative">
-                                                Selengkapnya
-                                                <span className="absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-[#4b552a] transition-transform duration-300 group-hover:scale-x-100" />
-                                            </span>
-                                            <ArrowRight
-                                                size={14}
-                                                className="transition-transform group-hover:translate-x-1"
-                                            />
+                                        <div className="mt-4 w-full rounded-lg bg-[#4b552a] py-2.5 text-center text-sm font-medium text-white transition group-hover:bg-[#3a4220]">
+                                            Selengkapnya
                                         </div>
                                     </Link>
                                 );

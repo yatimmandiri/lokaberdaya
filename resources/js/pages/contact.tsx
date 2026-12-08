@@ -132,7 +132,7 @@ export default function Contact() {
 
                         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
                             {/* Phone row */}
-                            <div className="contact-row group flex items-center gap-4 border-b border-gray-100 px-5 py-5">
+                            <div className="contact-row group flex flex-wrap items-center gap-3 border-b border-gray-100 px-5 py-5 sm:flex-nowrap sm:gap-4">
                                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eff5da] text-[#4b552a]">
                                     <Phone size={18} />
                                 </div>
@@ -147,29 +147,35 @@ export default function Contact() {
                                         {phone}
                                     </a>
                                 </div>
-                                <button
-                                    onClick={() => copy(phone, 'phone')}
-                                    className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-white hover:text-[#4b552a]"
-                                    aria-label="Salin nomor telepon"
-                                >
-                                    {copied === 'phone' ? (
-                                        <Check
-                                            size={15}
-                                            className="check-pop text-[#4b552a]"
-                                        />
-                                    ) : (
-                                        <Copy size={15} />
-                                    )}
-                                </button>
-                                <a
-                                    href={`https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '62')}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-white hover:text-[#4b552a]"
-                                    aria-label="Chat via WhatsApp"
-                                >
-                                    <MessageCircle size={15} />
-                                </a>
+                                <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+                                    <button
+                                        onClick={() => copy(phone, 'phone')}
+                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-400 transition hover:border-[#4b552a]/30 hover:bg-[#eff5da] hover:text-[#4b552a]"
+                                        aria-label="Salin nomor telepon"
+                                        title="Salin nomor"
+                                    >
+                                        {copied === 'phone' ? (
+                                            <Check
+                                                size={15}
+                                                className="check-pop text-[#4b552a]"
+                                            />
+                                        ) : (
+                                            <Copy size={15} />
+                                        )}
+                                    </button>
+                                    <a
+                                        href={`https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '62')}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#25D366] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#1ebe57] hover:shadow-md"
+                                        aria-label="Chat via WhatsApp"
+                                        title="Chat via WhatsApp"
+                                    >
+                                        <MessageCircle size={16} />
+                                        <span className="sm:hidden">Chat WA</span>
+                                        <span className="hidden sm:inline">Chat WhatsApp</span>
+                                    </a>
+                                </div>
                             </div>
 
                             {/* Email row */}

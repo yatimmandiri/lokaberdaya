@@ -284,16 +284,17 @@ export default function Agroforestry({ program }: Props) {
                     className="mx-auto grid max-w-5xl grid-cols-1 gap-8 md:grid-cols-2"
                 >
                     {(program.activities ?? []).map((item, index) => (
-                        <div
+                        <Link
                             key={item.id}
-                            className={`flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:shadow-lg ${gridVisible ? 'animate-fade-up' : 'opacity-0'}`}
+                            href={`/program/${program.slug}/${slugify(item.city)}`}
+                            className={`group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:shadow-lg ${gridVisible ? 'animate-fade-up' : 'opacity-0'}`}
                             style={{
                                 animationDelay: gridVisible
                                     ? `${index * 0.1}s`
                                     : '0s',
                             }}
                         >
-                            <div className="h-56 w-full overflow-hidden">
+                            <div className="relative h-56 w-full overflow-hidden">
                                 <img
                                     src={
                                         item.list_image_url ??
@@ -301,12 +302,16 @@ export default function Agroforestry({ program }: Props) {
                                         '/images/agroforestry.webp'
                                     }
                                     alt={`Kegiatan di ${item.city}`}
-                                    className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                                 />
+                                {/* Hover arrow */}
+                                <div className="absolute right-3 bottom-3 flex h-10 w-10 translate-y-2 items-center justify-center rounded-full bg-[#f7ffda] text-[#4b552a] opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                                    <ArrowUpRight size={16} />
+                                </div>
                             </div>
 
                             <div className="flex flex-grow flex-col p-6">
-                                <h3 className="mb-1 text-xl font-bold text-gray-900">
+                                <h3 className="mb-1 text-xl font-bold text-gray-900 transition-colors group-hover:text-[#4b552a]">
                                     {item.city}
                                 </h3>
                                 {item.location && (
@@ -330,14 +335,11 @@ export default function Agroforestry({ program }: Props) {
                                     )}
                                 </div>
 
-                                <Link
-                                    href={`/program/${program.slug}/${slugify(item.city)}`}
-                                    className="mt-auto w-full cursor-pointer rounded-lg bg-[#4b552a] py-2.5 text-center text-sm font-medium text-white transition hover:bg-[#3a4220]"
-                                >
+                                <div className="mt-auto w-full rounded-lg bg-[#4b552a] py-2.5 text-center text-sm font-medium text-white transition group-hover:bg-[#3a4220]">
                                     Selengkapnya
-                                </Link>
+                                </div>
                             </div>
-                        </div>
+                        </Link>
                     ))}
                 </div>
             </section>
