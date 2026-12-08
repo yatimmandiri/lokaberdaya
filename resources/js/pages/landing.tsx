@@ -15,8 +15,7 @@ import {
     User,
     ArrowRight,
     ArrowUpRight,
-    ChevronLeft,
-    ChevronRight,
+
     Quote,
 } from 'lucide-react';
 
@@ -258,16 +257,7 @@ export default function Landing({
     const activeTesti = testimonials[tIdx];
 
     /* Partner Pagination */
-    const [pIdx, setPIdx] = useState(0);
-    const itemsPerPage = 8;
-    const totalPages = Math.ceil(partners.length / itemsPerPage) || 1;
-    const currentPartners = partners.slice(
-        pIdx * itemsPerPage,
-        (pIdx + 1) * itemsPerPage,
-    );
-    const nextPartner = () => setPIdx((prev) => (prev + 1) % totalPages);
-    const prevPartner = () =>
-        setPIdx((prev) => (prev === 0 ? totalPages - 1 : prev - 1));
+    const marqueeDuration = Math.max(18, partners.length * 4);
 
     /* Hero parallax */
     const heroOffset = Math.min(scrollY * 0.35, 260);
@@ -761,64 +751,73 @@ export default function Landing({
                         Mitra Kolaborator
                     </h2>
 
-                    <div className="mb-12 grid grid-cols-2 items-center justify-items-center gap-8 md:grid-cols-4 md:gap-12">
-                        {currentPartners.map((p) => (
-                            <a
-                                key={p.id}
-                                href={p.url ?? undefined}
-                                target={p.url ? '_blank' : undefined}
-                                rel={p.url ? 'noopener noreferrer' : undefined}
-                                className="group flex h-24 w-full items-center justify-center p-4 transition-transform duration-300 hover:scale-110 md:h-32"
+                    {partners.length > 5 ? (
+                        <div className="overflow-hidden">
+                            <div
+                                className="partner-marquee-track flex w-max items-center"
+                                style={
+                                    {
+                                        '--marquee-duration': `${marqueeDuration}s`,
+                                    } as Record<string, string>
+                                }
                             >
-                                {p.logo_url ? (
-                                    <img
-                                        src={p.logo_url}
-                                        alt={p.name}
-                                        className="max-h-full max-w-35 object-contain md:max-w-45"
-                                    />
-                                ) : (
-                                    <span className="text-sm font-bold text-gray-400 md:text-base">
-                                        {p.name}
-                                    </span>
-                                )}
-                            </a>
-                        ))}
-                    </div>
-
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-center gap-6">
-                            <button
-                                onClick={prevPartner}
-                                aria-label="Previous Partner"
-                                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#4b552a] text-[#4b552a] transition hover:bg-[#4b552a] hover:text-white md:h-12 md:w-12"
-                            >
-                                <ChevronLeft size={20} />
-                            </button>
-
-                            <div className="flex items-center gap-2">
-                                {Array.from({ length: totalPages }).map(
-                                    (_, i) => (
-                                        <button
-                                            key={i}
-                                            onClick={() => setPIdx(i)}
-                                            aria-label={`Page ${i + 1}`}
-                                            className={`h-2 rounded-full transition-all duration-300 ${
-                                                i === pIdx
-                                                    ? 'w-8 bg-[#4b552a]'
-                                                    : 'w-2 bg-gray-300 hover:bg-gray-400'
-                                            }`}
-                                        />
-                                    ),
-                                )}
+                                {[0, 1].map((copy) => (
+                                    <div
+                                        key={copy}
+                                        className="flex shrink-0 items-center gap-10 pr-10 md:gap-16 md:pr-16"
+                                        aria-hidden={copy === 1}
+                                    >
+                                        {partners.map((p) => (
+                                            <a
+                                                key={`${copy}-${p.id}`}
+                                                href={p.url ?? undefined}
+                                                target={p.url ? '_blank' : undefined}
+                                                rel={p.url ? 'noopener noreferrer' : undefined}
+                                                className="group flex h-24 w-44 shrink-0 items-center justify-center p-4 transition-transform duration-300 hover:scale-110 md:h-32 md:w-52"
+                                                tabIndex={copy === 1 ? -1 : undefined}
+                                            >
+                                                {p.logo_url ? (
+                                                    <img
+                                                        src={p.logo_url}
+                                                        alt={p.name}
+                                                        className="max-h-full max-w-full object-contain"
+                                                        loading="lazy"
+                                                    />
+                                                ) : (
+                                                    <span className="text-center text-sm font-bold text-gray-400 md:text-base">
+                                                        {p.name}
+                                                    </span>
+                                                )}
+                                            </a>
+                                        ))}
+                                    </div>
+                                ))}
                             </div>
-
-                            <button
-                                onClick={nextPartner}
-                                aria-label="Next Partner"
-                                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#4b552a] text-[#4b552a] transition hover:bg-[#4b552a] hover:text-white md:h-12 md:w-12"
-                            >
-                                <ChevronRight size={20} />
-                            </button>
+                        </div>
+                    ) : (
+                        <div className="flex flex-nowrap items-center justify-center gap-10 overflow-x-auto md:gap-16">
+                            {partners.map((p) => (
+                                <a
+                                    key={p.id}
+                                    href={p.url ?? undefined}
+                                    target={p.url ? '_blank' : undefined}
+                                    rel={p.url ? 'noopener noreferrer' : undefined}
+                                    className="group flex h-24 w-44 shrink-0 items-center justify-center p-4 transition-transform duration-300 hover:scale-110 md:h-32 md:w-52"
+                                >
+                                    {p.logo_url ? (
+                                        <img
+                                            src={p.logo_url}
+                                            alt={p.name}
+                                            className="max-h-full max-w-full object-contain"
+                                            loading="lazy"
+                                        />
+                                    ) : (
+                                        <span className="text-center text-sm font-bold text-gray-400 md:text-base">
+                                            {p.name}
+                                        </span>
+                                    )}
+                                </a>
+                            ))}
                         </div>
                     )}
                 </div>

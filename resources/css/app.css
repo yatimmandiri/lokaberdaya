@@ -141,3 +141,27 @@
         @apply bg-[#f7f9f0] text-gray-900;
     }
 }
+
+@keyframes partner-marquee {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+.partner-marquee-track {
+    animation: partner-marquee var(--marquee-duration, 28s) linear infinite;
+    will-change: transform;
+}
+
+.partner-marquee-track:hover {
+    animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .partner-marquee-track {
+        animation: none;
+    }
+}
